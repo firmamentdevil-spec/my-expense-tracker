@@ -54,7 +54,6 @@
     .cal-strip-card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 10px; padding: 8px 9px; margin-bottom: 8px;
-      touch-action: pan-y; user-select: none;
     }
     .month-select-row {
       display: flex; justify-content: space-between; align-items: center;
@@ -86,20 +85,32 @@
       transform: translateY(-50%); color: var(--accent);
       font-size: 0.64rem; font-weight: 800;
     }
-    .week-drag-area {
-      transition: transform 0.16s ease, opacity 0.16s ease;
+    .date-scroll-viewport {
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
       cursor: grab;
+      user-select: none;
     }
-    .week-drag-area.dragging {
-      transition: none;
-      cursor: grabbing;
+    .date-scroll-viewport::-webkit-scrollbar { display: none; }
+    .date-scroll-viewport.dragging { cursor: grabbing; scroll-snap-type: none; }
+    .date-scroll-track {
+      display: flex;
+      flex-direction: row;
+      gap: 3px;
+      width: max-content;
     }
-    .week-row-top {
-      display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
-      text-align: center; margin-bottom: 3px;
+    .day-cell {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      scroll-snap-align: start;
     }
-    .wk-head { font-size: 0.7rem; font-weight: 700; color: var(--muted); padding: 1px 0; }
-    .week-row-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+    .wk-head { font-size: 0.68rem; font-weight: 700; color: var(--muted); line-height: 1.1; }
     .day-btn {
       background: #ffffff; border: 1px solid var(--border); border-radius: 7px;
       color: var(--text); font-size: 0.8rem; font-weight: 700;
@@ -291,28 +302,19 @@
       </div>
       <span id="todayBadge" class="today-pill"></span>
     </header>
-    <section id="calStripCard" class="cal-strip-card">
+    <section class="cal-strip-card">
       <div class="month-select-row">
         <div class="month-left-group">
           <button type="button" id="currentMonthBtn" class="current-month-btn">當月</button>
-          <span id="dayFilterStatus" class="day-filter-inline">左右拖曳日期切換週次</span>
+          <span id="dayFilterStatus" class="day-filter-inline">左右慢慢拉動日期</span>
         </div>
         <div class="month-dropdown-wrap">
           <select id="monthSelect" class="month-dropdown" aria-label="選擇月份"></select>
           <span class="dropdown-arrow">▼</span>
         </div>
       </div>
-      <div id="weekDragArea" class="week-drag-area">
-        <div class="week-row-top">
-          <div class="wk-head">周日</div>
-          <div class="wk-head">周一</div>
-          <div class="wk-head">周二</div>
-          <div class="wk-head">周三</div>
-          <div class="wk-head">周四</div>
-          <div class="wk-head">周五</div>
-          <div class="wk-head">周六</div>
-        </div>
-        <div id="weekDaysRow" class="week-row-days"></div>
+      <div id="dateScrollViewport" class="date-scroll-viewport">
+        <div id="dateScrollTrack" class="date-scroll-track"></div>
       </div>
     </section>
     <div id="homeView">
@@ -450,6 +452,7 @@
     const CATEGORIES = ['信用卡', '飲食', '日常', '交通', '維修', '其他'];
     const PALETTE = ['#d97706', '#0284c7', '#16a34a', '#dc2626', '#7c3aed', '#db2777', '#0d9488', '#ca8a04', '#2563eb', '#c026d3'];
     const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const RANGE_HALF_DAYS = 90;
 
     let currentTab = 'home';
     let showMonthMode = false;
@@ -457,11 +460,13 @@
     let editingId = null;
     let amountExpr = '';
     let records = loadRecords();
+    let rangeCenterYmd = todayStr();
 
-    let dragStartX = 0;
-    let dragDeltaX = 0;
-    let isDraggingWeek = false;
-    let suppressNextDayClick = false;
+    let isPointerDown = false;
+    let pointerStartX = 0;
+    let pointerStartScrollLeft = 0;
+    let pointerMovedDistance = 0;
+    let scrollEndTimer = null;
 
     const el = {
       faviconLink: document.getElementById('faviconLink'),
@@ -469,11 +474,10 @@
       manifestLink: document.getElementById('manifestLink'),
       headerCatIcon: document.getElementById('headerCatIcon'),
       todayBadge: document.getElementById('todayBadge'),
-      calStripCard: document.getElementById('calStripCard'),
-      weekDragArea: document.getElementById('weekDragArea'),
       currentMonthBtn: document.getElementById('currentMonthBtn'),
       monthSelect: document.getElementById('monthSelect'),
-      weekDaysRow: document.getElementById('weekDaysRow'),
+      dateScrollViewport: document.getElementById('dateScrollViewport'),
+      dateScrollTrack: document.getElementById('dateScrollTrack'),
       dayFilterStatus: document.getElementById('dayFilterStatus'),
       homeView: document.getElementById('homeView'),
       reportView: document.getElementById('reportView'),
@@ -630,8 +634,7 @@
 
     function addDaysYmd(ymd, deltaDays) {
       const dt = parseLocalDate(ymd);
-      const next = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + deltaDays);
-      return formatYmd(next);
+      return formatYmd(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + deltaDays));
     }
 
     function formatYmd(dt) {
@@ -696,82 +699,104 @@
       return { start: formatYmd(sunday), end: formatYmd(saturday) };
     }
 
-    function getWeekStripDays() {
-      const ym = el.monthSelect.value || todayStr().slice(0, 7);
+    function getSundayOfDate(ymd) {
+      const dt = parseLocalDate(ymd);
+      return formatYmd(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - dt.getDay()));
+    }
+
+    function getCellStepWidth() {
+      const vw = el.dateScrollViewport.clientWidth || 320;
+      return Math.max(34, (vw - 18) / 7);
+    }
+
+    function buildContinuousDateStrip(targetFocusYmd) {
+      const sundayBase = getSundayOfDate(targetFocusYmd || todayStr());
+      const startSun = addDaysYmd(sundayBase, -Math.floor(RANGE_HALF_DAYS / 7) * 7);
+      const totalDays = 182;
+      const stepW = getCellStepWidth();
+      const cellW = Math.max(31, Math.floor(stepW - 3));
       const nowYmd = todayStr();
-      const anchorYmd = selectedYmd || (nowYmd.startsWith(ym) ? nowYmd : `${ym}-01`);
-      const dt = parseLocalDate(anchorYmd);
-      const sunday = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - dt.getDay());
-      const arr = [];
-      for (let i = 0; i < 7; i++) {
-        const dObj = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i);
-        arr.push({ ymd: formatYmd(dObj), dayNum: dObj.getDate() });
+
+      let html = '';
+      for (let i = 0; i < totalDays; i++) {
+        const ymd = addDaysYmd(startSun, i);
+        const dt = parseLocalDate(ymd);
+        const wkName = WEEKDAYS_SHORT[dt.getDay()];
+        const dayNum = dt.getDate();
+        const cls = ['day-btn', ymd === nowYmd ? 'is-today' : '', !showMonthMode && selectedYmd === ymd ? 'active' : ''].filter(Boolean).join(' ');
+        html += `<div class="day-cell" style="width:${cellW}px;"><span class="wk-head">${escapeHtml(wkName)}</span><button type="button" class="${cls}" data-ymd="${escapeHtml(ymd)}">${dayNum}</button></div>`;
       }
-      return arr;
+      el.dateScrollTrack.innerHTML = html;
+
+      const idxFromStart = Math.max(0, Math.round((parseLocalDate(sundayBase) - parseLocalDate(startSun)) / 86400000));
+      el.dateScrollViewport.scrollLeft = idxFromStart * stepW;
+
+      for (const btn of el.dateScrollTrack.querySelectorAll('.day-btn')) {
+        btn.addEventListener('click', () => {
+          if (pointerMovedDistance > 8) return;
+          showMonthMode = false;
+          selectedYmd = btn.dataset.ymd;
+          el.monthSelect.value = selectedYmd.slice(0, 7);
+          renderHomeOnly();
+        });
+      }
     }
 
-    function shiftWeekBy(deltaWeeks) {
-      const ym = el.monthSelect.value || todayStr().slice(0, 7);
-      const nowYmd = todayStr();
-      const baseYmd = selectedYmd || (nowYmd.startsWith(ym) ? nowYmd : `${ym}-01`);
-      const nextYmd = addDaysYmd(baseYmd, deltaWeeks * 7);
-      showMonthMode = false;
-      selectedYmd = nextYmd;
-      el.monthSelect.value = nextYmd.slice(0, 7);
-      render();
+    function snapAndSyncDateScroll() {
+      const stepW = getCellStepWidth();
+      const weekW = stepW * 7;
+      const snappedWeekIdx = Math.max(0, Math.round(el.dateScrollViewport.scrollLeft / weekW));
+      const targetScrollLeft = snappedWeekIdx * weekW;
+      el.dateScrollViewport.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
+
+      const firstCellBtn = el.dateScrollTrack.querySelector('.day-btn');
+      if (!firstCellBtn) return;
+      const baseStartYmd = firstCellBtn.dataset.ymd;
+      const snappedSundayYmd = addDaysYmd(baseStartYmd, snappedWeekIdx * 7);
+      const activeDayInWeek = addDaysYmd(snappedSundayYmd, parseLocalDate(selectedYmd || todayStr()).getDay());
+
+      if (!showMonthMode) {
+        selectedYmd = activeDayInWeek;
+      }
+      el.monthSelect.value = activeDayInWeek.slice(0, 7);
+      renderHomeOnly();
     }
 
-    function bindWeekDragEvents() {
-      const onDragStart = (clientX) => {
-        dragStartX = clientX;
-        dragDeltaX = 0;
-        isDraggingWeek = true;
-        el.weekDragArea.classList.add('dragging');
-      };
-
-      const onDragMove = (clientX) => {
-        if (!isDraggingWeek) return;
-        dragDeltaX = clientX - dragStartX;
-        if (Math.abs(dragDeltaX) > 6) {
-          const clamped = Math.max(-72, Math.min(72, dragDeltaX * 0.45));
-          el.weekDragArea.style.transform = `translateX(${clamped}px)`;
-          el.weekDragArea.style.opacity = String(Math.max(0.65, 1 - Math.abs(clamped) / 160));
-        }
-      };
-
-      const onDragEnd = () => {
-        if (!isDraggingWeek) return;
-        const dx = dragDeltaX;
-        isDraggingWeek = false;
-        dragDeltaX = 0;
-        el.weekDragArea.classList.remove('dragging');
-        el.weekDragArea.style.transform = '';
-        el.weekDragArea.style.opacity = '';
-        if (Math.abs(dx) >= 36) {
-          suppressNextDayClick = true;
-          shiftWeekBy(dx < 0 ? 1 : -1);
-          setTimeout(() => { suppressNextDayClick = false; }, 60);
-        }
-      };
-
-      el.weekDragArea.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) onDragStart(e.touches[0].clientX);
-      }, { passive: true });
-
-      el.weekDragArea.addEventListener('touchmove', (e) => {
-        if (isDraggingWeek && e.touches.length === 1) onDragMove(e.touches[0].clientX);
-      }, { passive: true });
-
-      el.weekDragArea.addEventListener('touchend', onDragEnd);
-      el.weekDragArea.addEventListener('touchcancel', onDragEnd);
-
-      el.weekDragArea.addEventListener('mousedown', (e) => {
-        if (e.button === 0) onDragStart(e.clientX);
+    function bindSlowDateScrollEvents() {
+      el.dateScrollViewport.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        isPointerDown = true;
+        pointerStartX = e.clientX;
+        pointerStartScrollLeft = el.dateScrollViewport.scrollLeft;
+        pointerMovedDistance = 0;
+        el.dateScrollViewport.classList.add('dragging');
+        if (scrollEndTimer) clearTimeout(scrollEndTimer);
       });
-      window.addEventListener('mousemove', (e) => {
-        if (isDraggingWeek) onDragMove(e.clientX);
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isPointerDown) return;
+        const dx = e.clientX - pointerStartX;
+        pointerMovedDistance = Math.max(pointerMovedDistance, Math.abs(dx));
+        el.dateScrollViewport.scrollLeft = pointerStartScrollLeft - dx;
       });
-      window.addEventListener('mouseup', onDragEnd);
+
+      const finishPointerDrag = () => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        el.dateScrollViewport.classList.remove('dragging');
+        snapAndSyncDateScroll();
+      };
+
+      window.addEventListener('pointerup', finishPointerDrag);
+      window.addEventListener('pointercancel', finishPointerDrag);
+
+      el.dateScrollViewport.addEventListener('scroll', () => {
+        if (isPointerDown) return;
+        if (scrollEndTimer) clearTimeout(scrollEndTimer);
+        scrollEndTimer = setTimeout(() => {
+          snapAndSyncDateScroll();
+        }, 120);
+      }, { passive: true });
     }
 
     function getTargetRecordDate() {
@@ -825,34 +850,19 @@
       el.category.innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
     }
 
-    function renderMonthAndDays() {
+    function updateDateHeaderStatus() {
       const currentVal = el.monthSelect.value || todayStr().slice(0, 7);
       buildMonthOptions(currentVal);
-      const nowYmd = todayStr();
-      const days = getWeekStripDays();
-      el.weekDaysRow.innerHTML = days.map(d => {
-        const cls = ['day-btn', d.ymd === nowYmd ? 'is-today' : '', !showMonthMode && selectedYmd === d.ymd ? 'active' : ''].filter(Boolean).join(' ');
-        return `<button type="button" class="${cls}" data-ymd="${escapeHtml(d.ymd)}">${d.dayNum}</button>`;
-      }).join('');
       el.currentMonthBtn.classList.toggle('active-month', showMonthMode);
       if (showMonthMode) {
-        el.dayFilterStatus.textContent = '目前顯示：月支出（點日期或拖曳切回當日）';
+        el.dayFilterStatus.textContent = '目前顯示：月支出（點日期或拉動切換）';
       } else if (selectedYmd) {
         const dt = parseLocalDate(selectedYmd);
-        el.dayFilterStatus.textContent = `${formatMonthDay(selectedYmd)}（${WEEKDAYS_SHORT[dt.getDay()]}）· 左右拖曳換週`;
+        el.dayFilterStatus.textContent = `${formatMonthDay(selectedYmd)}（${WEEKDAYS_SHORT[dt.getDay()]}）· 左右慢慢拉動`;
       } else {
-        el.dayFilterStatus.textContent = '左右拖曳日期切換週次';
+        el.dayFilterStatus.textContent = '左右慢慢拉動日期';
       }
       if (!editingId) el.editHint.textContent = `記帳日期：${formatMonthDay(getTargetRecordDate())}`;
-      for (const btn of el.weekDaysRow.querySelectorAll('.day-btn')) {
-        btn.addEventListener('click', () => {
-          if (suppressNextDayClick) return;
-          showMonthMode = false;
-          selectedYmd = btn.dataset.ymd;
-          el.monthSelect.value = selectedYmd.slice(0, 7);
-          render();
-        });
-      }
     }
 
     function exitEditMode() {
@@ -1022,8 +1032,13 @@
       }
     }
 
-    function render() {
-      renderMonthAndDays();
+    function renderHomeOnly() {
+      updateDateHeaderStatus();
+      const nowYmd = todayStr();
+      for (const btn of el.dateScrollTrack.querySelectorAll('.day-btn')) {
+        const ymd = btn.dataset.ymd;
+        btn.className = ['day-btn', ymd === nowYmd ? 'is-today' : '', !showMonthMode && selectedYmd === ymd ? 'active' : ''].filter(Boolean).join(' ');
+      }
       const m = el.monthSelect.value;
       const monthRecords = records.filter(r => !m || (r.date && r.date.startsWith(m)));
       const activeDay = selectedYmd || (todayStr().startsWith(m) ? todayStr() : `${m}-01`);
@@ -1047,6 +1062,13 @@
       if (currentTab === 'report') renderReport();
     }
 
+    function render(rebuildStrip = false) {
+      if (rebuildStrip) {
+        buildContinuousDateStrip(rangeCenterYmd);
+      }
+      renderHomeOnly();
+    }
+
     el.amountBox.addEventListener('pointerdown', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.amountBox.addEventListener('click', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.note.addEventListener('focus', () => setNumpadOpen(false));
@@ -1063,20 +1085,23 @@
       else appendAmountKey(k);
     });
     el.currentMonthBtn.addEventListener('click', () => {
-      el.monthSelect.value = todayStr().slice(0, 7);
+      const now = todayStr();
+      el.monthSelect.value = now.slice(0, 7);
       showMonthMode = true;
-      render();
+      rangeCenterYmd = now;
+      render(true);
     });
     el.monthSelect.addEventListener('change', () => {
       showMonthMode = false;
       const ym = el.monthSelect.value;
       selectedYmd = todayStr().startsWith(ym) ? todayStr() : `${ym}-01`;
-      render();
+      rangeCenterYmd = selectedYmd;
+      render(true);
     });
     el.tabHome.addEventListener('click', () => switchTab('home'));
     el.tabReport.addEventListener('click', () => switchTab('report'));
     el.reportTypeSelect.addEventListener('change', renderReport);
-    el.category.addEventListener('change', render);
+    el.category.addEventListener('change', () => renderHomeOnly());
     el.cancelEditBtn.addEventListener('click', exitEditMode);
     el.form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1098,7 +1123,7 @@
       }
       saveRecords();
       exitEditMode();
-      render();
+      renderHomeOnly();
     });
     el.txList.addEventListener('click', (e) => {
       const delBtn = e.target.closest('[data-del-id]');
@@ -1108,7 +1133,7 @@
         records = records.filter(r => r.id !== id);
         if (editingId === id) exitEditMode();
         saveRecords();
-        render();
+        renderHomeOnly();
         return;
       }
       const item = e.target.closest('[data-edit-id]');
@@ -1133,7 +1158,7 @@
         for (const item of data) if (item && item.id) map.set(item.id, item);
         records = Array.from(map.values());
         saveRecords();
-        render();
+        renderHomeOnly();
         alert('備份匯入完成！');
       } catch {
         alert('匯入失敗，請確認選擇的是正確的 JSON 備份檔。');
@@ -1142,7 +1167,7 @@
       }
     });
 
-    bindWeekDragEvents();
+    bindSlowDateScrollEvents();
     setupFullCircleAppIcon();
     const nowDate = todayStr();
     const nowDt = parseLocalDate(nowDate);
@@ -1151,7 +1176,7 @@
     renderCategories();
     syncAmountDisplay();
     updateCalcPreview();
-    render();
+    render(true);
   </script>
 </body>
 </html>
