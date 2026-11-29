@@ -54,6 +54,7 @@
     .cal-strip-card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 10px; padding: 8px 9px; margin-bottom: 8px;
+      touch-action: pan-y; user-select: none;
     }
     .month-select-row {
       display: flex; justify-content: space-between; align-items: center;
@@ -84,6 +85,14 @@
       pointer-events: none; position: absolute; right: 7px; top: 50%;
       transform: translateY(-50%); color: var(--accent);
       font-size: 0.64rem; font-weight: 800;
+    }
+    .week-drag-area {
+      transition: transform 0.16s ease, opacity 0.16s ease;
+      cursor: grab;
+    }
+    .week-drag-area.dragging {
+      transition: none;
+      cursor: grabbing;
     }
     .week-row-top {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
@@ -282,27 +291,29 @@
       </div>
       <span id="todayBadge" class="today-pill"></span>
     </header>
-    <section class="cal-strip-card">
+    <section id="calStripCard" class="cal-strip-card">
       <div class="month-select-row">
         <div class="month-left-group">
           <button type="button" id="currentMonthBtn" class="current-month-btn">當月</button>
-          <span id="dayFilterStatus" class="day-filter-inline">以當日支出為主，點選「當月」顯示月支出</span>
+          <span id="dayFilterStatus" class="day-filter-inline">左右拖曳日期切換週次</span>
         </div>
         <div class="month-dropdown-wrap">
           <select id="monthSelect" class="month-dropdown" aria-label="選擇月份"></select>
           <span class="dropdown-arrow">▼</span>
         </div>
       </div>
-      <div class="week-row-top">
-        <div class="wk-head">周日</div>
-        <div class="wk-head">周一</div>
-        <div class="wk-head">周二</div>
-        <div class="wk-head">周三</div>
-        <div class="wk-head">周四</div>
-        <div class="wk-head">周五</div>
-        <div class="wk-head">周六</div>
+      <div id="weekDragArea" class="week-drag-area">
+        <div class="week-row-top">
+          <div class="wk-head">周日</div>
+          <div class="wk-head">周一</div>
+          <div class="wk-head">周二</div>
+          <div class="wk-head">周三</div>
+          <div class="wk-head">周四</div>
+          <div class="wk-head">周五</div>
+          <div class="wk-head">周六</div>
+        </div>
+        <div id="weekDaysRow" class="week-row-days"></div>
       </div>
-      <div id="weekDaysRow" class="week-row-days"></div>
     </section>
     <div id="homeView">
       <section class="hero-expense">
@@ -447,12 +458,19 @@
     let amountExpr = '';
     let records = loadRecords();
 
+    let dragStartX = 0;
+    let dragDeltaX = 0;
+    let isDraggingWeek = false;
+    let suppressNextDayClick = false;
+
     const el = {
       faviconLink: document.getElementById('faviconLink'),
       appleIconLink: document.getElementById('appleIconLink'),
       manifestLink: document.getElementById('manifestLink'),
       headerCatIcon: document.getElementById('headerCatIcon'),
       todayBadge: document.getElementById('todayBadge'),
+      calStripCard: document.getElementById('calStripCard'),
+      weekDragArea: document.getElementById('weekDragArea'),
       currentMonthBtn: document.getElementById('currentMonthBtn'),
       monthSelect: document.getElementById('monthSelect'),
       weekDaysRow: document.getElementById('weekDaysRow'),
@@ -558,7 +576,6 @@
       ctx.arc(r, r, r, 0, Math.PI * 2);
       ctx.closePath();
       ctx.clip();
-
       const grad = ctx.createLinearGradient(size * 0.12, size * 0.9, size * 0.88, size * 0.1);
       grad.addColorStop(0.0, '#feda75');
       grad.addColorStop(0.3, '#fa7e1e');
@@ -566,7 +583,6 @@
       grad.addColorStop(1.0, '#962fbf');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
-
       ctx.fillStyle = '#ffffff';
       ctx.font = `900 ${Math.round(size * 0.54)}px -apple-system, BlinkMacSystemFont, sans-serif`;
       ctx.textAlign = 'center';
@@ -610,6 +626,12 @@
     function parseLocalDate(ymd) {
       const [y, m, d] = ymd.split('-').map(Number);
       return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function addDaysYmd(ymd, deltaDays) {
+      const dt = parseLocalDate(ymd);
+      const next = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + deltaDays);
+      return formatYmd(next);
     }
 
     function formatYmd(dt) {
@@ -688,6 +710,70 @@
       return arr;
     }
 
+    function shiftWeekBy(deltaWeeks) {
+      const ym = el.monthSelect.value || todayStr().slice(0, 7);
+      const nowYmd = todayStr();
+      const baseYmd = selectedYmd || (nowYmd.startsWith(ym) ? nowYmd : `${ym}-01`);
+      const nextYmd = addDaysYmd(baseYmd, deltaWeeks * 7);
+      showMonthMode = false;
+      selectedYmd = nextYmd;
+      el.monthSelect.value = nextYmd.slice(0, 7);
+      render();
+    }
+
+    function bindWeekDragEvents() {
+      const onDragStart = (clientX) => {
+        dragStartX = clientX;
+        dragDeltaX = 0;
+        isDraggingWeek = true;
+        el.weekDragArea.classList.add('dragging');
+      };
+
+      const onDragMove = (clientX) => {
+        if (!isDraggingWeek) return;
+        dragDeltaX = clientX - dragStartX;
+        if (Math.abs(dragDeltaX) > 6) {
+          const clamped = Math.max(-72, Math.min(72, dragDeltaX * 0.45));
+          el.weekDragArea.style.transform = `translateX(${clamped}px)`;
+          el.weekDragArea.style.opacity = String(Math.max(0.65, 1 - Math.abs(clamped) / 160));
+        }
+      };
+
+      const onDragEnd = () => {
+        if (!isDraggingWeek) return;
+        const dx = dragDeltaX;
+        isDraggingWeek = false;
+        dragDeltaX = 0;
+        el.weekDragArea.classList.remove('dragging');
+        el.weekDragArea.style.transform = '';
+        el.weekDragArea.style.opacity = '';
+        if (Math.abs(dx) >= 36) {
+          suppressNextDayClick = true;
+          shiftWeekBy(dx < 0 ? 1 : -1);
+          setTimeout(() => { suppressNextDayClick = false; }, 60);
+        }
+      };
+
+      el.weekDragArea.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) onDragStart(e.touches[0].clientX);
+      }, { passive: true });
+
+      el.weekDragArea.addEventListener('touchmove', (e) => {
+        if (isDraggingWeek && e.touches.length === 1) onDragMove(e.touches[0].clientX);
+      }, { passive: true });
+
+      el.weekDragArea.addEventListener('touchend', onDragEnd);
+      el.weekDragArea.addEventListener('touchcancel', onDragEnd);
+
+      el.weekDragArea.addEventListener('mousedown', (e) => {
+        if (e.button === 0) onDragStart(e.clientX);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (isDraggingWeek) onDragMove(e.clientX);
+      });
+      window.addEventListener('mouseup', onDragEnd);
+    }
+
     function getTargetRecordDate() {
       if (selectedYmd) return selectedYmd;
       const now = todayStr();
@@ -750,16 +836,17 @@
       }).join('');
       el.currentMonthBtn.classList.toggle('active-month', showMonthMode);
       if (showMonthMode) {
-        el.dayFilterStatus.textContent = '目前顯示：月支出（點日期切回當日）';
+        el.dayFilterStatus.textContent = '目前顯示：月支出（點日期或拖曳切回當日）';
       } else if (selectedYmd) {
         const dt = parseLocalDate(selectedYmd);
-        el.dayFilterStatus.textContent = `當日：${formatMonthDay(selectedYmd)}（${WEEKDAYS_SHORT[dt.getDay()]}）`;
+        el.dayFilterStatus.textContent = `${formatMonthDay(selectedYmd)}（${WEEKDAYS_SHORT[dt.getDay()]}）· 左右拖曳換週`;
       } else {
-        el.dayFilterStatus.textContent = '以當日支出為主，點選「當月」顯示月支出';
+        el.dayFilterStatus.textContent = '左右拖曳日期切換週次';
       }
       if (!editingId) el.editHint.textContent = `記帳日期：${formatMonthDay(getTargetRecordDate())}`;
       for (const btn of el.weekDaysRow.querySelectorAll('.day-btn')) {
         btn.addEventListener('click', () => {
+          if (suppressNextDayClick) return;
           showMonthMode = false;
           selectedYmd = btn.dataset.ymd;
           el.monthSelect.value = selectedYmd.slice(0, 7);
@@ -1055,6 +1142,7 @@
       }
     });
 
+    bindWeekDragEvents();
     setupFullCircleAppIcon();
     const nowDate = todayStr();
     const nowDt = parseLocalDate(nowDate);
