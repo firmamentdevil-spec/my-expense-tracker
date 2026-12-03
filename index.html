@@ -39,12 +39,12 @@
     }
     .brand { display: flex; align-items: center; gap: 8px; }
     .app-icon-badge {
-      width: 30px; height: 30px; border-radius: 50%;
+      width: 32px; height: 32px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
       overflow: hidden; flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(214, 41, 118, 0.28);
+      background: transparent;
     }
-    .app-icon-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .app-icon-badge img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
     h1 { font-size: 1.05rem; margin: 0; color: var(--text); }
     .today-pill {
       font-size: 0.74rem; color: var(--text); background: var(--card);
@@ -86,29 +86,16 @@
       font-size: 0.64rem; font-weight: 800;
     }
     .date-scroll-viewport {
-      overflow-x: auto;
-      overflow-y: hidden;
-      scroll-snap-type: x proximity;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      cursor: grab;
-      user-select: none;
+      overflow-x: auto; overflow-y: hidden;
+      scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; cursor: grab; user-select: none;
     }
     .date-scroll-viewport::-webkit-scrollbar { display: none; }
     .date-scroll-viewport.dragging { cursor: grabbing; scroll-snap-type: none; }
-    .date-scroll-track {
-      display: flex;
-      flex-direction: row;
-      gap: 3px;
-      width: max-content;
-    }
+    .date-scroll-track { display: flex; flex-direction: row; gap: 3px; width: max-content; }
     .day-cell {
-      flex: 0 0 auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      scroll-snap-align: start;
+      flex: 0 0 auto; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; scroll-snap-align: start;
     }
     .wk-head { font-size: 0.68rem; font-weight: 700; color: var(--muted); line-height: 1.1; }
     .day-btn {
@@ -272,10 +259,10 @@
     .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .legend-pct { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
     .legend-amt { font-weight: 800; font-size: 0.86rem; color: var(--expense); }
-    .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
     button.secondary {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-      cursor: pointer; padding: 8px 9px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; padding: 8px 7px; font-size: 0.74rem; font-weight: 700;
     }
     .empty { text-align: center; color: var(--muted); padding: 14px 0; font-size: 0.82rem; }
     .bottom-nav {
@@ -406,6 +393,8 @@
         </div>
       </section>
       <div class="tools">
+        <button type="button" id="downloadIconBtn" class="secondary">下載透明圖示 (PNG)</button>
+        <button type="button" id="downloadManifestBtn" class="secondary">下載 PWA 清單 (JSON)</button>
         <button type="button" id="exportBtn" class="secondary">匯出備份 (JSON)</button>
         <button type="button" id="importBtn" class="secondary">匯入備份</button>
         <input type="file" id="importFile" accept=".json,application/json" style="display:none;" />
@@ -454,6 +443,33 @@
     const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const RANGE_HALF_DAYS = 90;
 
+    // 內嵌使用者提供的圖示資料並去背成透明 PNG
+    const SOURCE_ICON_DATA_URL = 'data:image/jpeg;base64,';
+    const EMBEDDED_CAT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+      <line x1="256" y1="0" x2="256" y2="170" stroke="#ffffff" stroke-width="10"/>
+      <path d="M256 155 C235 160, 222 182, 224 205 L212 190 C205 182, 195 186, 198 197 L216 226 L204 266 C198 288, 206 315, 226 326 L226 370 C226 392, 240 406, 256 406 C272 406, 286 392, 286 370 L286 326 C306 315, 314 288, 308 266 L296 226 L314 197 C317 186, 307 182, 300 190 L288 205 C290 182, 277 160, 256 155 Z" fill="#4b4d52" stroke="#18181b" stroke-width="8"/>
+      <path d="M256 172 C244 176, 236 192, 238 212 L226 202 C222 198, 217 201, 220 208 L234 234 L224 270 C219 288, 226 308, 242 318 L242 365 C242 380, 249 390, 256 390 C263 390, 270 380, 270 365 L270 318 C286 308, 293 288, 288 270 L278 234 L292 208 C295 201, 290 198, 286 202 L274 212 C276 192, 268 176, 256 172 Z" fill="#5d6066"/>
+      <path d="M256 125 Q248 235 204 335 Q160 430 92 485" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+      <path d="M204 335 Q160 430 92 485" fill="none" stroke="#18181b" stroke-width="6" stroke-linecap="round"/>
+      <path d="M188 395 L198 370 L182 360 L196 346 L212 364" fill="#dc2626" stroke="#18181b" stroke-width="5"/>
+      <path d="M186 435 C186 468, 214 494, 256 494 C298 494, 326 468, 326 435 C326 408, 314 385, 298 372 L308 334 L282 356 C272 353, 264 352, 256 352 C248 352, 240 353, 230 356 L204 334 L214 372 C198 385, 186 408, 186 435 Z" fill="#4b4d52" stroke="#18181b" stroke-width="8"/>
+      <path d="M204 422 C204 402, 224 388, 256 388 C288 388, 308 402, 308 422 L304 468 C292 478, 275 483, 256 483 C237 483, 220 478, 208 468 Z" fill="#dc2626" stroke="#18181b" stroke-width="6"/>
+      <path d="M214 432 C214 416, 232 406, 246 414 C252 418, 250 434, 236 442 C224 448, 214 442, 214 432 Z" fill="#ffffff" stroke="#18181b" stroke-width="5"/>
+      <path d="M298 432 C298 416, 280 406, 266 414 C260 418, 262 434, 276 442 C288 448, 298 442, 298 432 Z" fill="#ffffff" stroke="#18181b" stroke-width="5"/>
+      <line x1="256" y1="388" x2="256" y2="483" stroke="#18181b" stroke-width="3"/>
+      <line x1="256" y1="414" x2="210" y2="404" stroke="#18181b" stroke-width="2.5"/>
+      <line x1="256" y1="414" x2="302" y2="404" stroke="#18181b" stroke-width="2.5"/>
+      <line x1="256" y1="436" x2="206" y2="432" stroke="#18181b" stroke-width="2.5"/>
+      <line x1="256" y1="436" x2="306" y2="432" stroke="#18181b" stroke-width="2.5"/>
+      <line x1="256" y1="458" x2="208" y2="460" stroke="#18181b" stroke-width="2.5"/>
+      <line x1="256" y1="458" x2="304" y2="460" stroke="#18181b" stroke-width="2.5"/>
+      <path d="M206 418 Q256 426 306 418" fill="none" stroke="#18181b" stroke-width="2.5"/>
+      <path d="M207 444 Q256 454 305 444" fill="none" stroke="#18181b" stroke-width="2.5"/>
+      <path d="M208 466 Q256 476 304 466" fill="none" stroke="#18181b" stroke-width="2.5"/>
+      <ellipse cx="256" cy="366" rx="11" ry="7" fill="#27272a"/>
+      <path d="M245 366 Q256 376 267 366" fill="none" stroke="#18181b" stroke-width="3"/>
+    </svg>`;
+
     let currentTab = 'home';
     let showMonthMode = false;
     let selectedYmd = todayStr();
@@ -461,6 +477,8 @@
     let amountExpr = '';
     let records = loadRecords();
     let rangeCenterYmd = todayStr();
+    let transparentIconPngDataUrl = '';
+    let manifestJsonText = '';
 
     let isPointerDown = false;
     let pointerStartX = 0;
@@ -511,10 +529,112 @@
       weekBalance: document.getElementById('weekBalance'),
       monthBalance: document.getElementById('monthBalance'),
       yearBalance: document.getElementById('yearBalance'),
+      downloadIconBtn: document.getElementById('downloadIconBtn'),
+      downloadManifestBtn: document.getElementById('downloadManifestBtn'),
       exportBtn: document.getElementById('exportBtn'),
       importBtn: document.getElementById('importBtn'),
       importFile: document.getElementById('importFile')
     };
+
+    function removeDarkBackgroundOnCanvas(ctx, size) {
+      const imgData = ctx.getImageData(0, 0, size, size);
+      const px = imgData.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const r = px[i], g = px[i + 1], b = px[i + 2];
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        // 去除深色背景像素，保留彩色面罩、淺灰毛髮與白色蛛絲
+        if (maxC < 42 && (maxC - minC) < 14) {
+          px[i + 3] = 0;
+        } else if (maxC < 56 && (maxC - minC) < 10) {
+          px[i + 3] = Math.round(px[i + 3] * 0.25);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function renderTransparentAppIconPng(size, callback) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      const finishWithCanvas = () => {
+        removeDarkBackgroundOnCanvas(ctx, size);
+        callback(canvas.toDataURL('image/png'));
+      };
+
+      const drawFallbackVector = () => {
+        const svgBlob = new Blob([EMBEDDED_CAT_SVG], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const svgImg = new Image();
+        svgImg.onload = () => {
+          ctx.drawImage(svgImg, 0, 0, size, size);
+          URL.revokeObjectURL(url);
+          finishWithCanvas();
+        };
+        svgImg.src = url;
+      };
+
+      if (SOURCE_ICON_DATA_URL && SOURCE_ICON_DATA_URL.length > 40) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, size, size);
+          finishWithCanvas();
+        };
+        img.onerror = drawFallbackVector;
+        img.src = SOURCE_ICON_DATA_URL;
+      } else {
+        drawFallbackVector();
+      }
+    }
+
+    function setupTransparentInstallableIcon() {
+      renderTransparentAppIconPng(512, (png512) => {
+        transparentIconPngDataUrl = png512;
+        const img = document.createElement('img');
+        img.src = png512;
+        img.alt = '透明背景 APP 圖示';
+        el.headerCatIcon.replaceChildren(img);
+        el.faviconLink.href = png512;
+        el.appleIconLink.href = png512;
+
+        const manifestObj = {
+          name: '隨手記帳',
+          short_name: '隨手記帳',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#ffffff',
+          theme_color: '#ffffff',
+          icons: [
+            { src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }
+          ]
+        };
+        manifestJsonText = JSON.stringify(manifestObj, null, 2);
+        const runtimeManifest = {
+          ...manifestObj,
+          icons: [
+            { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+          ]
+        };
+        el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(runtimeManifest));
+      });
+    }
+
+    function triggerDownload(filename, content, isDataUrl = false, mimeType = 'application/octet-stream') {
+      const a = document.createElement('a');
+      if (isDataUrl) {
+        a.href = content;
+      } else {
+        const blob = new Blob([content], { type: mimeType });
+        a.href = URL.createObjectURL(blob);
+      }
+      a.download = filename;
+      a.click();
+      if (!isDataUrl) setTimeout(() => URL.revokeObjectURL(a.href), 500);
+    }
 
     function syncAmountDisplay() {
       const hasVal = amountExpr.length > 0;
@@ -566,60 +686,6 @@
         document.activeElement.blur();
       }
       setNumpadOpen(true);
-    }
-
-    function createFullCircleAppIconPng(size) {
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      const r = size / 2;
-      ctx.clearRect(0, 0, size, size);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(r, r, r, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-      const grad = ctx.createLinearGradient(size * 0.12, size * 0.9, size * 0.88, size * 0.1);
-      grad.addColorStop(0.0, '#feda75');
-      grad.addColorStop(0.3, '#fa7e1e');
-      grad.addColorStop(0.65, '#d62976');
-      grad.addColorStop(1.0, '#962fbf');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.round(size * 0.54)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('$', r, r + size * 0.02);
-      ctx.restore();
-      return canvas.toDataURL('image/png');
-    }
-
-    function setupFullCircleAppIcon() {
-      const png192 = createFullCircleAppIconPng(192);
-      const png512 = createFullCircleAppIconPng(512);
-      const img = document.createElement('img');
-      img.src = png192;
-      img.alt = '全滿版圓形 APP 圖示';
-      el.headerCatIcon.replaceChildren(img);
-      el.faviconLink.href = png192;
-      el.appleIconLink.href = png192;
-      const manifestData = {
-        id: './?v=full-circle-app-1',
-        name: '隨手記帳',
-        short_name: '隨手記帳',
-        start_url: './?v=full-circle-app-1',
-        scope: './',
-        display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
-        icons: [
-          { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any' }
-        ]
-      };
-      el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestData));
     }
 
     function todayStr() {
@@ -746,18 +812,14 @@
       const stepW = getCellStepWidth();
       const weekW = stepW * 7;
       const snappedWeekIdx = Math.max(0, Math.round(el.dateScrollViewport.scrollLeft / weekW));
-      const targetScrollLeft = snappedWeekIdx * weekW;
-      el.dateScrollViewport.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
+      el.dateScrollViewport.scrollTo({ left: snappedWeekIdx * weekW, behavior: 'smooth' });
 
       const firstCellBtn = el.dateScrollTrack.querySelector('.day-btn');
       if (!firstCellBtn) return;
-      const baseStartYmd = firstCellBtn.dataset.ymd;
-      const snappedSundayYmd = addDaysYmd(baseStartYmd, snappedWeekIdx * 7);
+      const snappedSundayYmd = addDaysYmd(firstCellBtn.dataset.ymd, snappedWeekIdx * 7);
       const activeDayInWeek = addDaysYmd(snappedSundayYmd, parseLocalDate(selectedYmd || todayStr()).getDay());
 
-      if (!showMonthMode) {
-        selectedYmd = activeDayInWeek;
-      }
+      if (!showMonthMode) selectedYmd = activeDayInWeek;
       el.monthSelect.value = activeDayInWeek.slice(0, 7);
       renderHomeOnly();
     }
@@ -793,9 +855,7 @@
       el.dateScrollViewport.addEventListener('scroll', () => {
         if (isPointerDown) return;
         if (scrollEndTimer) clearTimeout(scrollEndTimer);
-        scrollEndTimer = setTimeout(() => {
-          snapAndSyncDateScroll();
-        }, 120);
+        scrollEndTimer = setTimeout(() => snapAndSyncDateScroll(), 120);
       }, { passive: true });
     }
 
@@ -1063,12 +1123,17 @@
     }
 
     function render(rebuildStrip = false) {
-      if (rebuildStrip) {
-        buildContinuousDateStrip(rangeCenterYmd);
-      }
+      if (rebuildStrip) buildContinuousDateStrip(rangeCenterYmd);
       renderHomeOnly();
     }
 
+    el.downloadIconBtn.addEventListener('click', () => {
+      if (!transparentIconPngDataUrl) return;
+      triggerDownload('icon.png', transparentIconPngDataUrl, true);
+    });
+    el.downloadManifestBtn.addEventListener('click', () => {
+      triggerDownload('manifest.json', manifestJsonText || '{}', false, 'application/manifest+json');
+    });
     el.amountBox.addEventListener('pointerdown', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.amountBox.addEventListener('click', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.note.addEventListener('focus', () => setNumpadOpen(false));
@@ -1168,7 +1233,7 @@
     });
 
     bindSlowDateScrollEvents();
-    setupFullCircleAppIcon();
+    setupTransparentInstallableIcon();
     const nowDate = todayStr();
     const nowDt = parseLocalDate(nowDate);
     el.todayBadge.textContent = `${formatMonthDay(nowDate)} ${WEEKDAYS_SHORT[nowDt.getDay()]}`;
