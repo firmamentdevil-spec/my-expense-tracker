@@ -134,7 +134,7 @@
   <div class="container">
     <header>
       <div class="brand">
-        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"><img id="headerIconImg" alt="APP 圖示" /></span>
+        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"><img id="headerIconImg" alt="霓虹貓機器人與金幣" /></span>
         <h1>隨手記帳</h1>
       </div>
       <span id="todayBadge" class="today-pill"></span>
@@ -234,11 +234,10 @@
         </div>
       </section>
       <div class="tools">
-        <button type="button" id="pickIconBtn" class="secondary">選取圖片（去白底並套用）</button>
         <button type="button" id="installAppBtn" class="secondary">安裝 APP 捷徑</button>
+        <button type="button" id="downloadIconBtn" class="secondary">下載圖示 (PNG)</button>
         <button type="button" id="exportBtn" class="secondary">匯出備份 (JSON)</button>
         <button type="button" id="importBtn" class="secondary">匯入備份</button>
-        <input type="file" id="iconFile" accept="image/*" style="display:none;" />
         <input type="file" id="importFile" accept=".json,application/json" style="display:none;" />
       </div>
     </div>
@@ -279,7 +278,6 @@
   <script>
     const STORAGE_KEY = 'pwa_expense_cw_records';
     const MIGRATED_FLAG_KEY = 'pwa_expense_cw_migrated_v1';
-    const ICON_STORAGE_KEY = 'pwa_expense_cw_custom_icon_v1';
     const LEGACY_KEYS = ['pwa_expense_cw_v12', 'pwa_expense_cw_v11', 'pwa_expense_cw_v10', 'pwa_expense_cw_v9', 'pwa_expense_cw_v8', 'pwa_expense_cw_v7'];
     const CATEGORIES = ['飲食', '食材', '信用卡', '交通', '其他'];
     const PALETTE = ['#d97706', '#0284c7', '#16a34a', '#dc2626', '#7c3aed', '#db2777', '#0d9488', '#ca8a04', '#2563eb', '#c026d3'];
@@ -287,7 +285,7 @@
     const RANGE_HALF_DAYS = 90;
 
     let currentTab = 'home', showMonthMode = false, selectedYmd = todayStr(), editingId = null, amountExpr = '';
-    let records = loadRecords(), rangeCenterYmd = todayStr(), deferredInstallPrompt = null;
+    let records = loadRecords(), rangeCenterYmd = todayStr(), deferredInstallPrompt = null, icon512Url = '';
     let isPointerDown = false, pointerStartX = 0, pointerStartScrollLeft = 0, pointerMovedDistance = 0, scrollEndTimer = null;
 
     const el = {
@@ -305,51 +303,166 @@
       category: document.getElementById('category'), note: document.getElementById('note'), submitBtn: document.getElementById('submitBtn'),
       cancelEditBtn: document.getElementById('cancelEditBtn'), txList: document.getElementById('txList'), countLabel: document.getElementById('countLabel'),
       weekBalance: document.getElementById('weekBalance'), monthBalance: document.getElementById('monthBalance'), yearBalance: document.getElementById('yearBalance'),
-      pickIconBtn: document.getElementById('pickIconBtn'), iconFile: document.getElementById('iconFile'), installAppBtn: document.getElementById('installAppBtn'),
+      installAppBtn: document.getElementById('installAppBtn'), downloadIconBtn: document.getElementById('downloadIconBtn'),
       exportBtn: document.getElementById('exportBtn'), importBtn: document.getElementById('importBtn'), importFile: document.getElementById('importFile')
     };
 
-    function removeOuterWhiteBg(ctx, w, h) {
-      const img = ctx.getImageData(0, 0, w, h), px = img.data, visited = new Uint8Array(w * h), q = new Int32Array(w * h);
-      let head = 0, tail = 0;
-      const isWhite = (idx) => { const p = idx * 4; return px[p + 3] === 0 || (px[p] >= 235 && px[p + 1] >= 235 && px[p + 2] >= 235); };
-      const push = (x, y) => { if (x < 0 || x >= w || y < 0 || y >= h) return; const idx = y * w + x; if (visited[idx] || !isWhite(idx)) return; visited[idx] = 1; q[tail++] = idx; };
-      for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-      for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-      while (head < tail) { const idx = q[head++]; px[idx * 4 + 3] = 0; const x = idx % w, y = (idx - x) / w; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
-      ctx.putImageData(img, 0, 0);
+    function drawNeonCatSticker(size) {
+      const c = document.createElement('canvas'); c.width = size; c.height = size;
+      const ctx = c.getContext('2d'), s = size / 512;
+      ctx.clearRect(0, 0, size, size);
+      ctx.save(); ctx.scale(s, s);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const strokeDark = '#1b264f', whiteFill = '#f8fafc', navyFill = '#283655', neonCyan = '#22d3ee', coinGold = '#f59e0b';
+
+      function drawAnt(x, y, angle) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+        ctx.strokeStyle = strokeDark; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -34); ctx.stroke();
+        const g = ctx.createRadialGradient(0, -44, 3, 0, -44, 22);
+        g.addColorStop(0, '#bae6fd'); g.addColorStop(0.55, neonCyan); g.addColorStop(1, 'rgba(34,211,238,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -44, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = strokeDark; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(0, -44, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      drawAnt(112, 118, -0.35);
+      drawAnt(344, 118, 0.35);
+
+      ctx.fillStyle = whiteFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(118, 124); ctx.lineTo(132, 46); ctx.lineTo(192, 92);
+      ctx.quadraticCurveTo(228, 84, 264, 92);
+      ctx.lineTo(324, 46); ctx.lineTo(338, 124);
+      ctx.quadraticCurveTo(378, 174, 368, 240);
+      ctx.quadraticCurveTo(354, 306, 228, 308);
+      ctx.quadraticCurveTo(102, 306, 88, 240);
+      ctx.quadraticCurveTo(78, 174, 118, 124);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath(); ctx.moveTo(138, 114); ctx.lineTo(144, 74); ctx.lineTo(176, 98); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(318, 114); ctx.lineTo(312, 74); ctx.lineTo(280, 98); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = navyFill;
+      ctx.beginPath(); ctx.arc(82, 206, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(374, 206, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      const visorGrad = ctx.createLinearGradient(228, 118, 228, 292);
+      visorGrad.addColorStop(0, '#0f172a'); visorGrad.addColorStop(0.65, '#172554'); visorGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = visorGrad; ctx.strokeStyle = strokeDark; ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(126, 152);
+      ctx.quadraticCurveTo(168, 124, 206, 156);
+      ctx.quadraticCurveTo(228, 168, 250, 156);
+      ctx.quadraticCurveTo(288, 124, 330, 152);
+      ctx.quadraticCurveTo(352, 206, 332, 254);
+      ctx.quadraticCurveTo(280, 294, 228, 294);
+      ctx.quadraticCurveTo(176, 294, 124, 254);
+      ctx.quadraticCurveTo(104, 206, 126, 152);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.beginPath(); ctx.ellipse(166, 150, 34, 10, -0.25, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save(); ctx.shadowColor = neonCyan; ctx.shadowBlur = 18; ctx.fillStyle = '#67e8f9';
+      ctx.beginPath(); ctx.ellipse(176, 206, 20, 30, -0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(280, 206, 20, 30, 0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(214, 248, 14, 0.15 * Math.PI, 0.95 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(242, 248, 14, 0.05 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = navyFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.roundRect(178, 298, 100, 22, 11); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = whiteFill;
+      ctx.beginPath();
+      ctx.moveTo(144, 314); ctx.lineTo(312, 314);
+      ctx.lineTo(332, 412); ctx.lineTo(124, 412);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = navyFill;
+      ctx.beginPath();
+      ctx.moveTo(132, 386); ctx.lineTo(324, 386);
+      ctx.lineTo(334, 444); ctx.lineTo(246, 444);
+      ctx.lineTo(228, 416); ctx.lineTo(210, 444);
+      ctx.lineTo(122, 444);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = whiteFill;
+      ctx.beginPath(); ctx.rect(144, 444, 62, 24); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.rect(250, 444, 62, 24); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = navyFill;
+      ctx.beginPath(); ctx.roundRect(130, 464, 82, 30, 14); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(244, 464, 82, 30, 14); ctx.fill(); ctx.stroke();
+
+      ctx.save(); ctx.shadowColor = neonCyan; ctx.shadowBlur = 14;
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = navyFill; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(228, 354, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(228, 354, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = whiteFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(144, 326); ctx.lineTo(96, 394); ctx.lineTo(124, 412); ctx.lineTo(156, 362); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = navyFill; ctx.beginPath(); ctx.roundRect(84, 384, 44, 24, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = whiteFill; ctx.beginPath(); ctx.arc(98, 418, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(96, 420, 9, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = whiteFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(312, 326); ctx.lineTo(386, 354); ctx.lineTo(374, 384); ctx.lineTo(302, 358); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = navyFill; ctx.beginPath(); ctx.roundRect(354, 344, 44, 24, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = whiteFill; ctx.beginPath(); ctx.ellipse(394, 364, 30, 18, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      const beamGrad = ctx.createLinearGradient(394, 356, 422, 180);
+      beamGrad.addColorStop(0, 'rgba(34,211,238,0.52)'); beamGrad.addColorStop(1, 'rgba(34,211,238,0.04)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath(); ctx.moveTo(378, 356); ctx.lineTo(410, 356); ctx.lineTo(466, 175); ctx.lineTo(378, 175); ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle = neonCyan; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(422, 232, 62, 14, -0.22, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.save(); ctx.translate(422, 172); ctx.rotate(0.18);
+      ctx.fillStyle = coinGold; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fef3c7'; ctx.font = '900 62px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 3);
+      ctx.restore();
+
+      ctx.restore();
+      return c.toDataURL('image/png');
     }
 
-    function bindPwaManifest(iconUrl, w = 512, h = 512) {
-      const hasIcon = Boolean(iconUrl);
+    function setupCanvasIcons() {
+      const url192 = drawNeonCatSticker(192);
+      const url512 = drawNeonCatSticker(512);
+      icon512Url = url512;
+      el.headerIconImg.src = url192;
+      el.faviconLink.href = url192;
+      el.appleIconLink.href = url192;
       const manifest = {
         name: '隨手記帳',
         short_name: '隨手記帳',
-        start_url: location.protocol === 'file:' ? './index.html' : './',
-        scope: location.protocol === 'file:' ? './' : './',
+        start_url: './',
+        scope: './',
         display: 'standalone',
         background_color: '#ffffff',
         theme_color: '#ffffff',
-        icons: hasIcon ? [{ src: iconUrl, sizes: `${w}x${h}`, type: 'image/png', purpose: 'any' }] : []
+        icons: [
+          { src: url192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: url512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+        ]
       };
       el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-      if (hasIcon) {
-        el.faviconLink.href = iconUrl;
-        el.appleIconLink.href = iconUrl;
-        el.headerIconImg.src = iconUrl;
-        el.headerIconImg.style.display = 'block';
-      } else {
-        el.faviconLink.removeAttribute('href');
-        el.appleIconLink.removeAttribute('href');
-        el.headerIconImg.removeAttribute('src');
-        el.headerIconImg.style.display = 'none';
-      }
-    }
-
-    function initAppIcon() {
-      const saved = localStorage.getItem(ICON_STORAGE_KEY);
-      if (saved) { bindPwaManifest(saved, 512, 512); return; }
-      bindPwaManifest('', 512, 512);
     }
 
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
@@ -569,37 +682,11 @@
 
     function render(rebuildStrip = false) { if (rebuildStrip) buildContinuousDateStrip(rangeCenterYmd); renderHomeOnly(); }
 
-    el.pickIconBtn.addEventListener('click', () => el.iconFile.click());
-    el.iconFile.addEventListener('change', (e) => {
-      const file = e.target.files?.[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const w = img.naturalWidth || 512, h = img.naturalHeight || 512;
-          const c = document.createElement('canvas'); c.width = w; c.height = h;
-          const ctx = c.getContext('2d'); ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
-          removeOuterWhiteBg(ctx, w, h);
-          const pngUrl = c.toDataURL('image/png');
-          try { localStorage.setItem(ICON_STORAGE_KEY, pngUrl); } catch {}
-          bindPwaManifest(pngUrl, w, h);
-        };
-        img.src = String(reader.result || '');
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    });
-
     el.installAppBtn.addEventListener('click', async () => {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        return;
-      }
-      alert('請點瀏覽器選單（⋮ 或分享）→「加到主畫面 / 安裝應用程式」，即可建立桌布 APP 捷徑。');
+      if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; return; }
+      alert('請點瀏覽器選單（⋮ 或分享）→「加到主畫面 / 安裝應用程式」建立 App 捷徑。');
     });
-
+    el.downloadIconBtn.addEventListener('click', () => { if (icon512Url) triggerDownload('icon-512.png', icon512Url, true); });
     el.amountBox.addEventListener('pointerdown', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.amountBox.addEventListener('click', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.note.addEventListener('focus', () => setNumpadOpen(false));
@@ -633,7 +720,7 @@
       finally { e.target.value = ''; }
     });
 
-    bindSlowDateScrollEvents(); initAppIcon();
+    bindSlowDateScrollEvents(); setupCanvasIcons();
     const nowDate = todayStr(), nowDt = parseLocalDate(nowDate);
     el.todayBadge.textContent = `${formatMonthDay(nowDate)} ${WEEKDAYS_SHORT[nowDt.getDay()]}`;
     buildMonthOptions(nowDate.slice(0, 7)); renderCategories(); syncAmountDisplay(); updateCalcPreview(); render(true);
