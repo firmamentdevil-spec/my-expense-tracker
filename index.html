@@ -8,22 +8,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="隨手記帳" />
   <title>隨手記帳</title>
-  <link id="faviconLink" rel="icon" type="image/png" href="./霓虹貓機器人與金幣貼紙_2.png" />
-  <link id="appleIconLink" rel="apple-touch-icon" type="image/png" href="./霓虹貓機器人與金幣貼紙_2.png" />
+  <link id="faviconLink" rel="icon" type="image/png" />
+  <link id="appleIconLink" rel="apple-touch-icon" type="image/png" />
   <link id="manifestLink" rel="manifest" />
   <style>
-    :root {
-      --bg: #ffffff;
-      --card: #f8fafc;
-      --card-2: #f1f5f9;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #d97706;
-      --accent-soft: rgba(217, 119, 6, 0.14);
-      --today-bg: rgba(245, 158, 11, 0.22);
-      --expense: #dc2626;
-      --border: #e2e8f0;
-    }
+    :root { --bg: #ffffff; --card: #f8fafc; --card-2: #f1f5f9; --text: #0f172a; --muted: #64748b; --accent: #d97706; --accent-soft: rgba(217, 119, 6, 0.14); --today-bg: rgba(245, 158, 11, 0.22); --expense: #dc2626; --border: #e2e8f0; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
     .container { max-width: 480px; margin: 0 auto; padding: 8px 10px; }
@@ -145,7 +134,7 @@
   <div class="container">
     <header>
       <div class="brand">
-        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"><img src="./霓虹貓機器人與金幣貼紙_2.png" alt="霓虹貓機器人與金幣貼紙" /></span>
+        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"></span>
         <h1>隨手記帳</h1>
       </div>
       <span id="todayBadge" class="today-pill"></span>
@@ -294,7 +283,9 @@
     const PALETTE = ['#d97706', '#0284c7', '#16a34a', '#dc2626', '#7c3aed', '#db2777', '#0d9488', '#ca8a04', '#2563eb', '#c026d3'];
     const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const RANGE_HALF_DAYS = 90;
-    const ICON_SRC = './霓虹貓機器人與金幣貼紙_2.png';
+
+    // 將你的圖片轉成 data:image/png;base64,... 貼在下方引號內
+    const ICON_DATA_URL = '';
 
     let currentTab = 'home', showMonthMode = false, selectedYmd = todayStr(), editingId = null, amountExpr = '';
     let records = loadRecords(), rangeCenterYmd = todayStr(), transparentIconPngDataUrl = '', manifestJsonText = '';
@@ -331,9 +322,10 @@
     }
 
     function setupTransparentIcon() {
-      const baseManifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [{ src: '霓虹貓機器人與金幣貼紙_2.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+      const baseManifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [] };
       manifestJsonText = JSON.stringify(baseManifest, null, 2);
-      el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(baseManifest));
+      el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJsonText);
+      if (!ICON_DATA_URL) return;
 
       const img = new Image();
       img.onload = () => {
@@ -343,12 +335,14 @@
         removeOuterWhiteBg(ctx, w, h);
         const pngUrl = c.toDataURL('image/png');
         transparentIconPngDataUrl = pngUrl;
-        const viewImg = document.createElement('img'); viewImg.src = pngUrl; viewImg.alt = '霓虹貓機器人與金幣貼紙';
+        const viewImg = document.createElement('img'); viewImg.src = pngUrl; viewImg.alt = 'APP 圖示';
         el.headerCatIcon.replaceChildren(viewImg);
         el.faviconLink.href = pngUrl; el.appleIconLink.href = pngUrl;
-        el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ ...baseManifest, icons: [{ src: pngUrl, sizes: `${w}x${h}`, type: 'image/png', purpose: 'any' }] }));
+        const fullManifest = { ...baseManifest, icons: [{ src: pngUrl, sizes: `${w}x${h}`, type: 'image/png', purpose: 'any' }] };
+        manifestJsonText = JSON.stringify(fullManifest, null, 2);
+        el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJsonText);
       };
-      img.src = ICON_SRC;
+      img.src = ICON_DATA_URL;
     }
 
     function triggerDownload(filename, content, isDataUrl = false, mimeType = 'application/octet-stream') {
@@ -566,7 +560,7 @@
 
     function render(rebuildStrip = false) { if (rebuildStrip) buildContinuousDateStrip(rangeCenterYmd); renderHomeOnly(); }
 
-    el.downloadIconBtn.addEventListener('click', () => { if (transparentIconPngDataUrl) triggerDownload('霓虹貓機器人與金幣貼紙_透明.png', transparentIconPngDataUrl, true); });
+    el.downloadIconBtn.addEventListener('click', () => { if (transparentIconPngDataUrl) triggerDownload('icon_transparent.png', transparentIconPngDataUrl, true); });
     el.downloadManifestBtn.addEventListener('click', () => triggerDownload('manifest.json', manifestJsonText || '{}', false, 'application/manifest+json'));
     el.amountBox.addEventListener('pointerdown', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.amountBox.addEventListener('click', (e) => { e.preventDefault(); openCustomNumpad(); });
