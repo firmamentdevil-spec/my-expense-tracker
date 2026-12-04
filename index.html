@@ -39,7 +39,7 @@
     }
     .brand { display: flex; align-items: center; gap: 8px; }
     .app-icon-badge {
-      width: 32px; height: 32px; border-radius: 50%;
+      width: 32px; height: 32px;
       display: inline-flex; align-items: center; justify-content: center;
       overflow: hidden; flex-shrink: 0;
       background: transparent;
@@ -443,10 +443,10 @@
     const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const RANGE_HALF_DAYS = 90;
 
-    // 鋼鐵裝甲橘貓萌寵原圖路徑/資料（載入時自動從外圍白色背景去背透明）
-    const IRON_CAT_IMAGE_CANDIDATES = [
-      './鋼鐵裝甲橘貓萌寵.png',
-      '鋼鐵裝甲橘貓萌寵.png'
+    // 霓虹貓機器人與金幣貼紙原圖檔案候選路徑（保持原圖不修改，去背轉透明）
+    const NEON_CAT_COIN_ICON_CANDIDATES = [
+      './霓虹貓機器人與金幣貼紙.png',
+      '霓虹貓機器人與金幣貼紙.png'
     ];
 
     let currentTab = 'home';
@@ -515,7 +515,7 @@
       importFile: document.getElementById('importFile')
     };
 
-    // 從外圍白色背景執行洪水填滿去背，保留貓咪與裝甲內部白色高光
+    // 從外圍白色背景執行洪水填滿去背，完整保留霓虹貓機器人與金幣貼紙原貌[cite: 4]
     function floodFillWhiteBackgroundTransparent(ctx, size) {
       const imgData = ctx.getImageData(0, 0, size, size);
       const px = imgData.data;
@@ -524,17 +524,17 @@
       let head = 0;
       let tail = 0;
 
-      const isNearWhite = (idx) => {
+      const isOuterWhite = (idx) => {
         const p = idx * 4;
         if (px[p + 3] === 0) return true;
-        return px[p] >= 232 && px[p + 1] >= 232 && px[p + 2] >= 232;
+        return px[p] >= 235 && px[p + 1] >= 235 && px[p + 2] >= 235;
       };
 
       const enqueue = (x, y) => {
         if (x < 0 || x >= size || y < 0 || y >= size) return;
         const idx = y * size + x;
         if (visited[idx]) return;
-        if (!isNearWhite(idx)) return;
+        if (!isOuterWhite(idx)) return;
         visited[idx] = 1;
         queue[tail++] = idx;
       };
@@ -559,37 +559,18 @@
         enqueue(x, y - 1);
       }
 
-      // 邊緣半透明羽化柔化，避免白邊鋸齒
-      for (let y = 1; y < size - 1; y++) {
-        for (let x = 1; x < size - 1; x++) {
-          const idx = y * size + x;
-          if (px[idx * 4 + 3] === 0) continue;
-          const p = idx * 4;
-          if (px[p] >= 220 && px[p + 1] >= 220 && px[p + 2] >= 220) {
-            const touchesTransparent =
-              px[((y - 1) * size + x) * 4 + 3] === 0 ||
-              px[((y + 1) * size + x) * 4 + 3] === 0 ||
-              px[(y * size + (x - 1)) * 4 + 3] === 0 ||
-              px[(y * size + (x + 1)) * 4 + 3] === 0;
-            if (touchesTransparent) {
-              px[p + 3] = 0;
-            }
-          }
-        }
-      }
-
       ctx.putImageData(imgData, 0, 0);
     }
 
-    function loadIronCatImageWithTransparentBg(size, onReady) {
+    function loadNeonCatCoinIconTransparent(size, onReady) {
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, size, size);
 
-      const tryLoadIndex = (idx) => {
-        if (idx >= IRON_CAT_IMAGE_CANDIDATES.length) {
+      const tryNext = (idx) => {
+        if (idx >= NEON_CAT_COIN_ICON_CANDIDATES.length) {
           onReady(canvas.toDataURL('image/png'));
           return;
         }
@@ -597,7 +578,6 @@
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           ctx.clearRect(0, 0, size, size);
-          // 保持原始長寬比等比置中繪製，不裁切不變形
           const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
           const drawW = img.naturalWidth * scale;
           const drawH = img.naturalHeight * scale;
@@ -607,19 +587,19 @@
           floodFillWhiteBackgroundTransparent(ctx, size);
           onReady(canvas.toDataURL('image/png'));
         };
-        img.onerror = () => tryLoadIndex(idx + 1);
-        img.src = IRON_CAT_IMAGE_CANDIDATES[idx];
+        img.onerror = () => tryNext(idx + 1);
+        img.src = NEON_CAT_COIN_ICON_CANDIDATES[idx];
       };
 
-      tryLoadIndex(0);
+      tryNext(0);
     }
 
-    function applyIronCatIcon() {
-      loadIronCatImageWithTransparentBg(512, (pngUrl) => {
+    function applyNeonCatCoinInstallIcon() {
+      loadNeonCatCoinIconTransparent(512, (pngUrl) => {
         transparentIconPngDataUrl = pngUrl;
         const img = document.createElement('img');
         img.src = pngUrl;
-        img.alt = '鋼鐵裝甲橘貓萌寵';
+        img.alt = '霓虹貓機器人與金幣貼紙'; //[cite: 4]
         el.headerCatIcon.replaceChildren(img);
         el.faviconLink.href = pngUrl;
         el.appleIconLink.href = pngUrl;
@@ -1259,7 +1239,7 @@
     });
 
     bindSlowDateScrollEvents();
-    applyIronCatIcon();
+    applyNeonCatCoinInstallIcon();
     const nowDate = todayStr();
     const nowDt = parseLocalDate(nowDate);
     el.todayBadge.textContent = `${formatMonthDay(nowDate)} ${WEEKDAYS_SHORT[nowDt.getDay()]}`;
