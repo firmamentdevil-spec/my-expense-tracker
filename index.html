@@ -39,7 +39,7 @@
     }
     .brand { display: flex; align-items: center; gap: 8px; }
     .app-icon-badge {
-      width: 34px; height: 34px; border-radius: 50%;
+      width: 32px; height: 32px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
       overflow: hidden; flex-shrink: 0;
       background: transparent;
@@ -443,46 +443,11 @@
     const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const RANGE_HALF_DAYS = 90;
 
-    // 鋼鐵裝甲橘貓萌寵圖示向量底稿（由外圍白底 Flood-fill 去背成透明 PNG）
-    const IRON_CAT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-      <path d="M122 146 L104 42 C102 32, 114 26, 122 33 L188 94 Z" fill="#f59e0b" stroke="#18181b" stroke-width="8" stroke-linejoin="round"/>
-      <path d="M126 122 L116 62 L166 96 Z" fill="#f9a8d4"/>
-      <path d="M390 146 L408 42 C410 32, 398 26, 390 33 L324 94 Z" fill="#f59e0b" stroke="#18181b" stroke-width="8" stroke-linejoin="round"/>
-      <path d="M386 122 L396 62 L346 96 Z" fill="#f9a8d4"/>
-      <path d="M132 148 C132 82, 188 54, 256 54 C324 54, 380 82, 380 148 L368 258 C346 286, 304 300, 256 300 C208 300, 166 286, 144 258 Z" fill="#ea580c" stroke="#18181b" stroke-width="8"/>
-      <path d="M148 134 C156 84, 200 60, 256 60 C312 60, 356 84, 364 134 L344 152 L308 112 L256 128 L204 112 L168 152 Z" fill="#eab308" stroke="#18181b" stroke-width="7" stroke-linejoin="round"/>
-      <path d="M178 78 Q256 66 334 78" fill="none" stroke="#fef08a" stroke-width="6" stroke-linecap="round"/>
-      <path d="M148 134 L172 174 L154 224 L182 246 L188 274 L154 264 L142 214 Z" fill="#dc2626" stroke="#18181b" stroke-width="7" stroke-linejoin="round"/>
-      <path d="M364 134 L340 174 L358 224 L330 246 L324 274 L358 264 L370 214 Z" fill="#dc2626" stroke="#18181b" stroke-width="7" stroke-linejoin="round"/>
-      <path d="M168 152 L204 112 L256 128 L308 112 L344 152 L326 178 L256 154 L186 178 Z" fill="#ca8a04" stroke="#18181b" stroke-width="6" stroke-linejoin="round"/>
-      <ellipse cx="204" cy="186" rx="28" ry="26" fill="#0f766e" stroke="#18181b" stroke-width="6"/>
-      <ellipse cx="204" cy="186" rx="18" ry="17" fill="#14b8a6"/>
-      <circle cx="197" cy="178" r="7" fill="#ffffff"/>
-      <circle cx="212" cy="193" r="3.5" fill="#ccfbf1"/>
-      <ellipse cx="308" cy="186" rx="28" ry="26" fill="#0f766e" stroke="#18181b" stroke-width="6"/>
-      <ellipse cx="308" cy="186" rx="18" ry="17" fill="#14b8a6"/>
-      <circle cx="301" cy="178" r="7" fill="#ffffff"/>
-      <circle cx="316" cy="193" r="3.5" fill="#ccfbf1"/>
-      <path d="M245 216 L267 216 L256 228 Z" fill="#fb7185" stroke="#18181b" stroke-width="4"/>
-      <path d="M236 234 Q246 242 256 232 Q266 242 276 234" fill="none" stroke="#18181b" stroke-width="5" stroke-linecap="round"/>
-      <line x1="154" y1="216" x2="94" y2="204" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
-      <line x1="154" y1="230" x2="88" y2="230" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
-      <line x1="158" y1="244" x2="98" y2="256" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
-      <line x1="358" y1="216" x2="418" y2="204" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
-      <line x1="358" y1="230" x2="424" y2="230" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
-      <line x1="354" y1="244" x2="414" y2="256" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
-      <path d="M156 282 C136 320, 134 388, 152 436 L360 436 C378 388, 376 320, 356 282 C324 298, 188 298, 156 282 Z" fill="#b91c1c" stroke="#18181b" stroke-width="8"/>
-      <path d="M188 294 L256 320 L324 294 L338 352 L256 392 L174 352 Z" fill="#dc2626" stroke="#18181b" stroke-width="6"/>
-      <polygon points="256,316 284,332 284,364 256,380 228,364 228,332" fill="#38bdf8" stroke="#e0f2fe" stroke-width="5"/>
-      <polygon points="256,326 274,337 274,359 256,370 238,359 238,337" fill="#ffffff"/>
-      <circle cx="212" cy="316" r="9" fill="#38bdf8" stroke="#18181b" stroke-width="4"/>
-      <circle cx="300" cy="316" r="9" fill="#38bdf8" stroke="#18181b" stroke-width="4"/>
-      <path d="M156 282 C126 292, 114 326, 122 368 L156 382 L172 324 Z" fill="#ca8a04" stroke="#18181b" stroke-width="7"/>
-      <path d="M356 282 C386 292, 398 326, 390 368 L356 382 L340 324 Z" fill="#ca8a04" stroke="#18181b" stroke-width="7"/>
-      <path d="M132 426 C132 456, 156 472, 192 472 C216 472, 232 458, 232 436 L142 426 Z" fill="#f97316" stroke="#18181b" stroke-width="7"/>
-      <path d="M380 426 C380 456, 356 472, 320 472 C296 472, 280 458, 280 436 L370 426 Z" fill="#f97316" stroke="#18181b" stroke-width="7"/>
-      <path d="M368 416 C418 414, 454 382, 456 342 C457 328, 444 322, 434 332 C426 358, 404 378, 366 384 Z" fill="#ea580c" stroke="#18181b" stroke-width="7" stroke-linejoin="round"/>
-    </svg>`;
+    // 鋼鐵裝甲橘貓萌寵原圖路徑/資料（載入時自動從外圍白色背景去背透明）
+    const IRON_CAT_IMAGE_CANDIDATES = [
+      './鋼鐵裝甲橘貓萌寵.png',
+      '鋼鐵裝甲橘貓萌寵.png'
+    ];
 
     let currentTab = 'home';
     let showMonthMode = false;
@@ -550,78 +515,114 @@
       importFile: document.getElementById('importFile')
     };
 
-    function removeOuterWhiteBackgroundByFloodFill(ctx, size) {
+    // 從外圍白色背景執行洪水填滿去背，保留貓咪與裝甲內部白色高光
+    function floodFillWhiteBackgroundTransparent(ctx, size) {
       const imgData = ctx.getImageData(0, 0, size, size);
       const px = imgData.data;
-      const total = size * size;
-      const visited = new Uint8Array(total);
-      const queue = new Int32Array(total);
-      let head = 0, tail = 0;
+      const visited = new Uint8Array(size * size);
+      const queue = new Int32Array(size * size);
+      let head = 0;
+      let tail = 0;
 
-      const isOuterWhite = (idx) => {
+      const isNearWhite = (idx) => {
         const p = idx * 4;
-        const r = px[p], g = px[p + 1], b = px[p + 2];
-        return r >= 232 && g >= 232 && b >= 232 && Math.max(r, g, b) - Math.min(r, g, b) <= 22;
+        if (px[p + 3] === 0) return true;
+        return px[p] >= 232 && px[p + 1] >= 232 && px[p + 2] >= 232;
       };
 
-      const pushIfWhite = (x, y) => {
-        if (x < 0 || y < 0 || x >= size || y >= size) return;
+      const enqueue = (x, y) => {
+        if (x < 0 || x >= size || y < 0 || y >= size) return;
         const idx = y * size + x;
         if (visited[idx]) return;
+        if (!isNearWhite(idx)) return;
         visited[idx] = 1;
-        if (isOuterWhite(idx)) queue[tail++] = idx;
+        queue[tail++] = idx;
       };
 
-      for (let i = 0; i < size; i++) {
-        pushIfWhite(i, 0);
-        pushIfWhite(i, size - 1);
-        pushIfWhite(0, i);
-        pushIfWhite(size - 1, i);
+      for (let x = 0; x < size; x++) {
+        enqueue(x, 0);
+        enqueue(x, size - 1);
+      }
+      for (let y = 0; y < size; y++) {
+        enqueue(0, y);
+        enqueue(size - 1, y);
       }
 
       while (head < tail) {
-        const cur = queue[head++];
-        const p = cur * 4;
-        px[p + 3] = 0;
-        const x = cur % size;
-        const y = (cur - x) / size;
-        pushIfWhite(x - 1, y);
-        pushIfWhite(x + 1, y);
-        pushIfWhite(x, y - 1);
-        pushIfWhite(x, y + 1);
+        const idx = queue[head++];
+        px[idx * 4 + 3] = 0;
+        const x = idx % size;
+        const y = (idx - x) / size;
+        enqueue(x + 1, y);
+        enqueue(x - 1, y);
+        enqueue(x, y + 1);
+        enqueue(x, y - 1);
+      }
+
+      // 邊緣半透明羽化柔化，避免白邊鋸齒
+      for (let y = 1; y < size - 1; y++) {
+        for (let x = 1; x < size - 1; x++) {
+          const idx = y * size + x;
+          if (px[idx * 4 + 3] === 0) continue;
+          const p = idx * 4;
+          if (px[p] >= 220 && px[p + 1] >= 220 && px[p + 2] >= 220) {
+            const touchesTransparent =
+              px[((y - 1) * size + x) * 4 + 3] === 0 ||
+              px[((y + 1) * size + x) * 4 + 3] === 0 ||
+              px[(y * size + (x - 1)) * 4 + 3] === 0 ||
+              px[(y * size + (x + 1)) * 4 + 3] === 0;
+            if (touchesTransparent) {
+              px[p + 3] = 0;
+            }
+          }
+        }
       }
 
       ctx.putImageData(imgData, 0, 0);
     }
 
-    function buildTransparentIronCatPng(size, callback) {
+    function loadIronCatImageWithTransparentBg(size, onReady) {
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, size, size);
 
-      const svgBlob = new Blob([IRON_CAT_SVG], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(svgBlob);
-      const img = new Image();
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, size, size);
-        URL.revokeObjectURL(url);
-        removeOuterWhiteBackgroundByFloodFill(ctx, size);
-        callback(canvas.toDataURL('image/png'));
+      const tryLoadIndex = (idx) => {
+        if (idx >= IRON_CAT_IMAGE_CANDIDATES.length) {
+          onReady(canvas.toDataURL('image/png'));
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          ctx.clearRect(0, 0, size, size);
+          // 保持原始長寬比等比置中繪製，不裁切不變形
+          const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+          const drawW = img.naturalWidth * scale;
+          const drawH = img.naturalHeight * scale;
+          const dx = (size - drawW) / 2;
+          const dy = (size - drawH) / 2;
+          ctx.drawImage(img, dx, dy, drawW, drawH);
+          floodFillWhiteBackgroundTransparent(ctx, size);
+          onReady(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => tryLoadIndex(idx + 1);
+        img.src = IRON_CAT_IMAGE_CANDIDATES[idx];
       };
-      img.src = url;
+
+      tryLoadIndex(0);
     }
 
-    function setupIronCatTransparentIcon() {
-      buildTransparentIronCatPng(512, (png512) => {
-        transparentIconPngDataUrl = png512;
+    function applyIronCatIcon() {
+      loadIronCatImageWithTransparentBg(512, (pngUrl) => {
+        transparentIconPngDataUrl = pngUrl;
         const img = document.createElement('img');
-        img.src = png512;
-        img.alt = '鋼鐵裝甲橘貓萌寵透明圖示';
+        img.src = pngUrl;
+        img.alt = '鋼鐵裝甲橘貓萌寵';
         el.headerCatIcon.replaceChildren(img);
-        el.faviconLink.href = png512;
-        el.appleIconLink.href = png512;
+        el.faviconLink.href = pngUrl;
+        el.appleIconLink.href = pngUrl;
 
         const manifestObj = {
           name: '隨手記帳',
@@ -636,10 +637,11 @@
           ]
         };
         manifestJsonText = JSON.stringify(manifestObj, null, 2);
+
         const runtimeManifest = {
           ...manifestObj,
           icons: [
-            { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+            { src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }
           ]
         };
         el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(runtimeManifest));
@@ -839,7 +841,8 @@
 
       const firstCellBtn = el.dateScrollTrack.querySelector('.day-btn');
       if (!firstCellBtn) return;
-      const snappedSundayYmd = addDaysYmd(firstCellBtn.dataset.ymd, snappedWeekIdx * 7);
+      const baseStartYmd = firstCellBtn.dataset.ymd;
+      const snappedSundayYmd = addDaysYmd(baseStartYmd, snappedWeekIdx * 7);
       const activeDayInWeek = addDaysYmd(snappedSundayYmd, parseLocalDate(selectedYmd || todayStr()).getDay());
 
       if (!showMonthMode) selectedYmd = activeDayInWeek;
@@ -1256,7 +1259,7 @@
     });
 
     bindSlowDateScrollEvents();
-    setupIronCatTransparentIcon();
+    applyIronCatIcon();
     const nowDate = todayStr();
     const nowDt = parseLocalDate(nowDate);
     el.todayBadge.textContent = `${formatMonthDay(nowDate)} ${WEEKDAYS_SHORT[nowDt.getDay()]}`;
