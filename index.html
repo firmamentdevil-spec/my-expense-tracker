@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="隨手記帳" />
   <title>隨手記帳</title>
-  <link id="faviconLink" rel="icon" type="image/png" href="./icon.png" />
-  <link id="appleIconLink" rel="apple-touch-icon" type="image/png" href="./icon.png" />
+  <link id="faviconLink" rel="icon" type="image/png" />
+  <link id="appleIconLink" rel="apple-touch-icon" type="image/png" />
   <link id="manifestLink" rel="manifest" />
   <style>
     :root { --bg: #ffffff; --card: #f8fafc; --card-2: #f1f5f9; --text: #0f172a; --muted: #64748b; --accent: #d97706; --accent-soft: rgba(217, 119, 6, 0.14); --today-bg: rgba(245, 158, 11, 0.22); --expense: #dc2626; --border: #e2e8f0; }
@@ -134,7 +134,7 @@
   <div class="container">
     <header>
       <div class="brand">
-        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"><img id="headerIconImg" src="./icon.png" alt="APP 圖示" /></span>
+        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"><img id="headerIconImg" alt="APP 圖示" /></span>
         <h1>隨手記帳</h1>
       </div>
       <span id="todayBadge" class="today-pill"></span>
@@ -234,7 +234,7 @@
         </div>
       </section>
       <div class="tools">
-        <button type="button" id="pickIconBtn" class="secondary">選取圖片（產生透明 icon.png）</button>
+        <button type="button" id="pickIconBtn" class="secondary">選取圖片（去白底並套用）</button>
         <button type="button" id="installAppBtn" class="secondary">安裝 APP 捷徑</button>
         <button type="button" id="exportBtn" class="secondary">匯出備份 (JSON)</button>
         <button type="button" id="importBtn" class="secondary">匯入備份</button>
@@ -320,20 +320,36 @@
       ctx.putImageData(img, 0, 0);
     }
 
-    function bindPwaManifest(iconUrl) {
-      const startUrl = new URL('./', location.href).href;
-      const resolvedIcon = new URL(iconUrl || './icon.png', location.href).href;
-      const manifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: startUrl, scope: startUrl, display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [{ src: resolvedIcon, sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+    function bindPwaManifest(iconUrl, w = 512, h = 512) {
+      const hasIcon = Boolean(iconUrl);
+      const manifest = {
+        name: '隨手記帳',
+        short_name: '隨手記帳',
+        start_url: location.protocol === 'file:' ? './index.html' : './',
+        scope: location.protocol === 'file:' ? './' : './',
+        display: 'standalone',
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
+        icons: hasIcon ? [{ src: iconUrl, sizes: `${w}x${h}`, type: 'image/png', purpose: 'any' }] : []
+      };
       el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-      el.faviconLink.href = resolvedIcon;
-      el.appleIconLink.href = resolvedIcon;
-      el.headerIconImg.src = resolvedIcon;
+      if (hasIcon) {
+        el.faviconLink.href = iconUrl;
+        el.appleIconLink.href = iconUrl;
+        el.headerIconImg.src = iconUrl;
+        el.headerIconImg.style.display = 'block';
+      } else {
+        el.faviconLink.removeAttribute('href');
+        el.appleIconLink.removeAttribute('href');
+        el.headerIconImg.removeAttribute('src');
+        el.headerIconImg.style.display = 'none';
+      }
     }
 
     function initAppIcon() {
       const saved = localStorage.getItem(ICON_STORAGE_KEY);
-      if (saved) { bindPwaManifest(saved); return; }
-      bindPwaManifest('./icon.png');
+      if (saved) { bindPwaManifest(saved, 512, 512); return; }
+      bindPwaManifest('', 512, 512);
     }
 
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
@@ -566,9 +582,7 @@
           removeOuterWhiteBg(ctx, w, h);
           const pngUrl = c.toDataURL('image/png');
           try { localStorage.setItem(ICON_STORAGE_KEY, pngUrl); } catch {}
-          bindPwaManifest(pngUrl);
-          triggerDownload('icon.png', pngUrl, true);
-          alert('已去白底並下載 icon.png！請將 icon.png 與 index.html 放在同一資料夾後點「安裝 APP 捷徑」。');
+          bindPwaManifest(pngUrl, w, h);
         };
         img.src = String(reader.result || '');
       };
@@ -583,7 +597,7 @@
         deferredInstallPrompt = null;
         return;
       }
-      alert('請點瀏覽器右上角選單（⋮ 或分享）→「加到主畫面 / 安裝應用程式」，即可建立桌布 APP 捷徑。');
+      alert('請點瀏覽器選單（⋮ 或分享）→「加到主畫面 / 安裝應用程式」，即可建立桌布 APP 捷徑。');
     });
 
     el.amountBox.addEventListener('pointerdown', (e) => { e.preventDefault(); openCustomNumpad(); });
