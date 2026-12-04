@@ -234,10 +234,11 @@
         </div>
       </section>
       <div class="tools">
-        <button type="button" id="downloadIconBtn" class="secondary">下載透明圖示 (PNG)</button>
+        <button type="button" id="pickIconBtn" class="secondary">選取圖片（去白底）</button>
         <button type="button" id="downloadManifestBtn" class="secondary">下載 PWA 清單 (JSON)</button>
         <button type="button" id="exportBtn" class="secondary">匯出備份 (JSON)</button>
         <button type="button" id="importBtn" class="secondary">匯入備份</button>
+        <input type="file" id="iconFile" accept="image/*" style="display:none;" />
         <input type="file" id="importFile" accept=".json,application/json" style="display:none;" />
       </div>
     </div>
@@ -278,17 +279,15 @@
   <script>
     const STORAGE_KEY = 'pwa_expense_cw_records';
     const MIGRATED_FLAG_KEY = 'pwa_expense_cw_migrated_v1';
+    const ICON_STORAGE_KEY = 'pwa_expense_cw_custom_icon_v1';
     const LEGACY_KEYS = ['pwa_expense_cw_v12', 'pwa_expense_cw_v11', 'pwa_expense_cw_v10', 'pwa_expense_cw_v9', 'pwa_expense_cw_v8', 'pwa_expense_cw_v7'];
     const CATEGORIES = ['飲食', '食材', '信用卡', '交通', '其他'];
     const PALETTE = ['#d97706', '#0284c7', '#16a34a', '#dc2626', '#7c3aed', '#db2777', '#0d9488', '#ca8a04', '#2563eb', '#c026d3'];
     const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const RANGE_HALF_DAYS = 90;
 
-    // 將你的圖片轉成 data:image/png;base64,... 貼在下方引號內
-    const ICON_DATA_URL = '';
-
     let currentTab = 'home', showMonthMode = false, selectedYmd = todayStr(), editingId = null, amountExpr = '';
-    let records = loadRecords(), rangeCenterYmd = todayStr(), transparentIconPngDataUrl = '', manifestJsonText = '';
+    let records = loadRecords(), rangeCenterYmd = todayStr(), manifestJsonText = '';
     let isPointerDown = false, pointerStartX = 0, pointerStartScrollLeft = 0, pointerMovedDistance = 0, scrollEndTimer = null;
 
     const el = {
@@ -306,8 +305,8 @@
       category: document.getElementById('category'), note: document.getElementById('note'), submitBtn: document.getElementById('submitBtn'),
       cancelEditBtn: document.getElementById('cancelEditBtn'), txList: document.getElementById('txList'), countLabel: document.getElementById('countLabel'),
       weekBalance: document.getElementById('weekBalance'), monthBalance: document.getElementById('monthBalance'), yearBalance: document.getElementById('yearBalance'),
-      downloadIconBtn: document.getElementById('downloadIconBtn'), downloadManifestBtn: document.getElementById('downloadManifestBtn'), exportBtn: document.getElementById('exportBtn'),
-      importBtn: document.getElementById('importBtn'), importFile: document.getElementById('importFile')
+      pickIconBtn: document.getElementById('pickIconBtn'), iconFile: document.getElementById('iconFile'), downloadManifestBtn: document.getElementById('downloadManifestBtn'),
+      exportBtn: document.getElementById('exportBtn'), importBtn: document.getElementById('importBtn'), importFile: document.getElementById('importFile')
     };
 
     function removeOuterWhiteBg(ctx, w, h) {
@@ -321,28 +320,19 @@
       ctx.putImageData(img, 0, 0);
     }
 
-    function setupTransparentIcon() {
-      const baseManifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [] };
+    function applyIconDataUrl(pngUrl, sizeLabel = '512x512') {
+      const baseManifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: pngUrl ? [{ src: pngUrl, sizes: sizeLabel, type: 'image/png', purpose: 'any' }] : [] };
       manifestJsonText = JSON.stringify(baseManifest, null, 2);
       el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJsonText);
-      if (!ICON_DATA_URL) return;
+      if (!pngUrl) { el.headerCatIcon.replaceChildren(); el.faviconLink.removeAttribute('href'); el.appleIconLink.removeAttribute('href'); return; }
+      const img = document.createElement('img'); img.src = pngUrl; img.alt = 'APP 圖示';
+      el.headerCatIcon.replaceChildren(img); el.faviconLink.href = pngUrl; el.appleIconLink.href = pngUrl;
+    }
 
-      const img = new Image();
-      img.onload = () => {
-        const w = img.naturalWidth || 512, h = img.naturalHeight || 512;
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const ctx = c.getContext('2d'); ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
-        removeOuterWhiteBg(ctx, w, h);
-        const pngUrl = c.toDataURL('image/png');
-        transparentIconPngDataUrl = pngUrl;
-        const viewImg = document.createElement('img'); viewImg.src = pngUrl; viewImg.alt = 'APP 圖示';
-        el.headerCatIcon.replaceChildren(viewImg);
-        el.faviconLink.href = pngUrl; el.appleIconLink.href = pngUrl;
-        const fullManifest = { ...baseManifest, icons: [{ src: pngUrl, sizes: `${w}x${h}`, type: 'image/png', purpose: 'any' }] };
-        manifestJsonText = JSON.stringify(fullManifest, null, 2);
-        el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJsonText);
-      };
-      img.src = ICON_DATA_URL;
+    function initSavedIcon() {
+      const saved = localStorage.getItem(ICON_STORAGE_KEY);
+      if (saved) applyIconDataUrl(saved, '512x512');
+      else applyIconDataUrl('', '512x512');
     }
 
     function triggerDownload(filename, content, isDataUrl = false, mimeType = 'application/octet-stream') {
@@ -560,7 +550,27 @@
 
     function render(rebuildStrip = false) { if (rebuildStrip) buildContinuousDateStrip(rangeCenterYmd); renderHomeOnly(); }
 
-    el.downloadIconBtn.addEventListener('click', () => { if (transparentIconPngDataUrl) triggerDownload('icon_transparent.png', transparentIconPngDataUrl, true); });
+    el.pickIconBtn.addEventListener('click', () => el.iconFile.click());
+    el.iconFile.addEventListener('change', (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth || 512, h = img.naturalHeight || 512;
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d'); ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+          removeOuterWhiteBg(ctx, w, h);
+          const pngUrl = c.toDataURL('image/png');
+          try { localStorage.setItem(ICON_STORAGE_KEY, pngUrl); } catch {}
+          applyIconDataUrl(pngUrl, `${w}x${h}`);
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
     el.downloadManifestBtn.addEventListener('click', () => triggerDownload('manifest.json', manifestJsonText || '{}', false, 'application/manifest+json'));
     el.amountBox.addEventListener('pointerdown', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.amountBox.addEventListener('click', (e) => { e.preventDefault(); openCustomNumpad(); });
@@ -595,7 +605,7 @@
       finally { e.target.value = ''; }
     });
 
-    bindSlowDateScrollEvents(); setupTransparentIcon();
+    bindSlowDateScrollEvents(); initSavedIcon();
     const nowDate = todayStr(), nowDt = parseLocalDate(nowDate);
     el.todayBadge.textContent = `${formatMonthDay(nowDate)} ${WEEKDAYS_SHORT[nowDt.getDay()]}`;
     buildMonthOptions(nowDate.slice(0, 7)); renderCategories(); syncAmountDisplay(); updateCalcPreview(); render(true);
