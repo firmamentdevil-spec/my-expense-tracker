@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="隨手記帳" />
   <title>隨手記帳</title>
-  <link id="faviconLink" rel="icon" type="image/png" />
-  <link id="appleIconLink" rel="apple-touch-icon" type="image/png" />
+  <link id="faviconLink" rel="icon" type="image/png" href="./icon.png" />
+  <link id="appleIconLink" rel="apple-touch-icon" type="image/png" href="./icon.png" />
   <link id="manifestLink" rel="manifest" />
   <style>
     :root { --bg: #ffffff; --card: #f8fafc; --card-2: #f1f5f9; --text: #0f172a; --muted: #64748b; --accent: #d97706; --accent-soft: rgba(217, 119, 6, 0.14); --today-bg: rgba(245, 158, 11, 0.22); --expense: #dc2626; --border: #e2e8f0; }
@@ -134,7 +134,7 @@
   <div class="container">
     <header>
       <div class="brand">
-        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"></span>
+        <span id="headerCatIcon" class="app-icon-badge" aria-hidden="true"><img id="headerIconImg" src="./icon.png" alt="APP 圖示" /></span>
         <h1>隨手記帳</h1>
       </div>
       <span id="todayBadge" class="today-pill"></span>
@@ -234,8 +234,8 @@
         </div>
       </section>
       <div class="tools">
-        <button type="button" id="pickIconBtn" class="secondary">選取圖片（去白底）</button>
-        <button type="button" id="downloadManifestBtn" class="secondary">下載 PWA 清單 (JSON)</button>
+        <button type="button" id="pickIconBtn" class="secondary">選取圖片（產生透明 icon.png）</button>
+        <button type="button" id="installAppBtn" class="secondary">安裝 APP 捷徑</button>
         <button type="button" id="exportBtn" class="secondary">匯出備份 (JSON)</button>
         <button type="button" id="importBtn" class="secondary">匯入備份</button>
         <input type="file" id="iconFile" accept="image/*" style="display:none;" />
@@ -287,12 +287,12 @@
     const RANGE_HALF_DAYS = 90;
 
     let currentTab = 'home', showMonthMode = false, selectedYmd = todayStr(), editingId = null, amountExpr = '';
-    let records = loadRecords(), rangeCenterYmd = todayStr(), manifestJsonText = '';
+    let records = loadRecords(), rangeCenterYmd = todayStr(), deferredInstallPrompt = null;
     let isPointerDown = false, pointerStartX = 0, pointerStartScrollLeft = 0, pointerMovedDistance = 0, scrollEndTimer = null;
 
     const el = {
       faviconLink: document.getElementById('faviconLink'), appleIconLink: document.getElementById('appleIconLink'), manifestLink: document.getElementById('manifestLink'),
-      headerCatIcon: document.getElementById('headerCatIcon'), todayBadge: document.getElementById('todayBadge'), currentMonthBtn: document.getElementById('currentMonthBtn'),
+      headerIconImg: document.getElementById('headerIconImg'), todayBadge: document.getElementById('todayBadge'), currentMonthBtn: document.getElementById('currentMonthBtn'),
       monthSelect: document.getElementById('monthSelect'), dateScrollViewport: document.getElementById('dateScrollViewport'), dateScrollTrack: document.getElementById('dateScrollTrack'),
       dayFilterStatus: document.getElementById('dayFilterStatus'), homeView: document.getElementById('homeView'), reportView: document.getElementById('reportView'),
       tabHome: document.getElementById('tabHome'), tabReport: document.getElementById('tabReport'), reportDayStatLabel: document.getElementById('reportDayStatLabel'),
@@ -305,7 +305,7 @@
       category: document.getElementById('category'), note: document.getElementById('note'), submitBtn: document.getElementById('submitBtn'),
       cancelEditBtn: document.getElementById('cancelEditBtn'), txList: document.getElementById('txList'), countLabel: document.getElementById('countLabel'),
       weekBalance: document.getElementById('weekBalance'), monthBalance: document.getElementById('monthBalance'), yearBalance: document.getElementById('yearBalance'),
-      pickIconBtn: document.getElementById('pickIconBtn'), iconFile: document.getElementById('iconFile'), downloadManifestBtn: document.getElementById('downloadManifestBtn'),
+      pickIconBtn: document.getElementById('pickIconBtn'), iconFile: document.getElementById('iconFile'), installAppBtn: document.getElementById('installAppBtn'),
       exportBtn: document.getElementById('exportBtn'), importBtn: document.getElementById('importBtn'), importFile: document.getElementById('importFile')
     };
 
@@ -320,20 +320,23 @@
       ctx.putImageData(img, 0, 0);
     }
 
-    function applyIconDataUrl(pngUrl, sizeLabel = '512x512') {
-      const baseManifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: pngUrl ? [{ src: pngUrl, sizes: sizeLabel, type: 'image/png', purpose: 'any' }] : [] };
-      manifestJsonText = JSON.stringify(baseManifest, null, 2);
-      el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJsonText);
-      if (!pngUrl) { el.headerCatIcon.replaceChildren(); el.faviconLink.removeAttribute('href'); el.appleIconLink.removeAttribute('href'); return; }
-      const img = document.createElement('img'); img.src = pngUrl; img.alt = 'APP 圖示';
-      el.headerCatIcon.replaceChildren(img); el.faviconLink.href = pngUrl; el.appleIconLink.href = pngUrl;
+    function bindPwaManifest(iconUrl) {
+      const startUrl = new URL('./', location.href).href;
+      const resolvedIcon = new URL(iconUrl || './icon.png', location.href).href;
+      const manifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: startUrl, scope: startUrl, display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [{ src: resolvedIcon, sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+      el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      el.faviconLink.href = resolvedIcon;
+      el.appleIconLink.href = resolvedIcon;
+      el.headerIconImg.src = resolvedIcon;
     }
 
-    function initSavedIcon() {
+    function initAppIcon() {
       const saved = localStorage.getItem(ICON_STORAGE_KEY);
-      if (saved) applyIconDataUrl(saved, '512x512');
-      else applyIconDataUrl('', '512x512');
+      if (saved) { bindPwaManifest(saved); return; }
+      bindPwaManifest('./icon.png');
     }
+
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
 
     function triggerDownload(filename, content, isDataUrl = false, mimeType = 'application/octet-stream') {
       const a = document.createElement('a');
@@ -563,7 +566,9 @@
           removeOuterWhiteBg(ctx, w, h);
           const pngUrl = c.toDataURL('image/png');
           try { localStorage.setItem(ICON_STORAGE_KEY, pngUrl); } catch {}
-          applyIconDataUrl(pngUrl, `${w}x${h}`);
+          bindPwaManifest(pngUrl);
+          triggerDownload('icon.png', pngUrl, true);
+          alert('已去白底並下載 icon.png！請將 icon.png 與 index.html 放在同一資料夾後點「安裝 APP 捷徑」。');
         };
         img.src = String(reader.result || '');
       };
@@ -571,7 +576,16 @@
       e.target.value = '';
     });
 
-    el.downloadManifestBtn.addEventListener('click', () => triggerDownload('manifest.json', manifestJsonText || '{}', false, 'application/manifest+json'));
+    el.installAppBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        return;
+      }
+      alert('請點瀏覽器右上角選單（⋮ 或分享）→「加到主畫面 / 安裝應用程式」，即可建立桌布 APP 捷徑。');
+    });
+
     el.amountBox.addEventListener('pointerdown', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.amountBox.addEventListener('click', (e) => { e.preventDefault(); openCustomNumpad(); });
     el.note.addEventListener('focus', () => setNumpadOpen(false));
@@ -605,7 +619,7 @@
       finally { e.target.value = ''; }
     });
 
-    bindSlowDateScrollEvents(); initSavedIcon();
+    bindSlowDateScrollEvents(); initAppIcon();
     const nowDate = todayStr(), nowDt = parseLocalDate(nowDate);
     el.todayBadge.textContent = `${formatMonthDay(nowDate)} ${WEEKDAYS_SHORT[nowDt.getDay()]}`;
     buildMonthOptions(nowDate.slice(0, 7)); renderCategories(); syncAmountDisplay(); updateCalcPreview(); render(true);
