@@ -41,9 +41,15 @@
     .day-btn { background: #ffffff; border: 1px solid var(--border); border-radius: 7px; color: var(--text); font-size: 0.8rem; font-weight: 700; padding: 5px 2px; cursor: pointer; width: 100%; min-height: 30px; }
     .day-btn.is-today { background: var(--today-bg); border-color: var(--accent); color: #92400e; }
     .day-btn.active { border-color: var(--accent); background: var(--accent); color: #ffffff; }
-    .hero-expense { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .hero-label { font-size: 0.88rem; font-weight: 700; color: var(--text); white-space: nowrap; }
-    .hero-val { font-size: 1.25rem; font-weight: 800; color: var(--expense); white-space: nowrap; }
+    .detail-toggle-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+    .detail-toggle-btn { width: 100%; border: none; border-radius: 0; background: var(--card); padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; text-align: left; }
+    .detail-toggle-left { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .detail-toggle-arrow { color: var(--accent); font-size: 0.75rem; font-weight: 800; }
+    .detail-toggle-right { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .detail-count { font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+    .hero-val { font-size: 1.2rem; font-weight: 800; color: var(--expense); white-space: nowrap; }
+    .detail-panel { display: none; border-top: 1px solid var(--border); padding: 8px 10px; background: #ffffff; }
+    .detail-panel.open { display: block; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; }
     .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .section-title { font-weight: 700; font-size: 0.86rem; }
@@ -81,15 +87,8 @@
     .form-actions { display: flex; gap: 8px; margin-top: 8px; }
     button.primary { background: var(--accent); color: #ffffff; font-weight: 800; border: none; cursor: pointer; flex: 1; padding: 9px; }
     button.ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); cursor: pointer; width: auto; padding: 9px 11px; font-size: 0.82rem; }
-    .day-group { margin-bottom: 8px; }
-    .day-group:last-child { margin-bottom: 0; }
-    .day-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: var(--card-2); border-radius: 7px; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
-    .day-date-badge { display: inline-flex; align-items: baseline; gap: 5px; color: var(--text); font-weight: 700; }
-    .day-md { font-size: 0.84rem; }
-    .day-wk { font-size: 0.72rem; color: var(--accent); }
-    .day-sum { font-weight: 700; color: var(--expense); }
     .tx-list { display: flex; flex-direction: column; gap: 4px; }
-    .tx-item { display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; gap: 6px; cursor: pointer; }
+    .tx-item { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; gap: 6px; cursor: pointer; }
     .tx-item:active { border-color: var(--accent); }
     .tx-main { min-width: 0; flex: 1; }
     .tx-title { font-weight: 700; font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -122,11 +121,11 @@
     .legend-pct { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
     .legend-amt { font-weight: 800; font-size: 0.86rem; color: var(--expense); }
     .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); cursor: pointer; padding: 8px 7px; font-size: 0.74rem; font-weight: 700; }
+    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); cursor: pointer; padding: 9px 8px; font-size: 0.8rem; font-weight: 700; }
     .empty { text-align: center; color: var(--muted); padding: 14px 0; font-size: 0.82rem; }
     .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border-top: 1px solid var(--border); padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); }
-    .bottom-nav-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .nav-tab-btn { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 0.86rem; font-weight: 800; cursor: pointer; }
+    .bottom-nav-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .nav-tab-btn { padding: 8px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 0.84rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .nav-tab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
   </style>
 </head>
@@ -155,9 +154,20 @@
       </div>
     </section>
     <div id="homeView">
-      <section class="hero-expense">
-        <span class="hero-label" id="expTitleLabel">當日支出</span>
-        <span class="hero-val" id="totalExpense">$0</span>
+      <section class="detail-toggle-card">
+        <button type="button" id="detailToggleBtn" class="detail-toggle-btn" aria-expanded="false">
+          <span class="detail-toggle-left">
+            <span id="detailArrow" class="detail-toggle-arrow">▸</span>
+            <span id="expTitleLabel">明細</span>
+          </span>
+          <span class="detail-toggle-right">
+            <span id="countLabel" class="detail-count">0 筆</span>
+            <span class="hero-val" id="totalExpense">$0</span>
+          </span>
+        </button>
+        <div id="detailPanel" class="detail-panel">
+          <div id="txList"></div>
+        </div>
       </section>
       <section class="card">
         <div class="section-head">
@@ -218,13 +228,6 @@
           </div>
         </form>
       </section>
-      <section class="card">
-        <div class="section-head">
-          <strong id="listHeading">當日明細</strong>
-          <span id="countLabel" class="section-sub">0 筆</span>
-        </div>
-        <div id="txList"></div>
-      </section>
       <section class="bottom-summary">
         <div class="bottom-title">期間結餘總覽</div>
         <div class="bottom-list">
@@ -233,13 +236,6 @@
           <div class="bottom-row"><span class="bottom-row-label">本年 結餘</span><span class="bottom-row-val" id="yearBalance">$0</span></div>
         </div>
       </section>
-      <div class="tools">
-        <button type="button" id="installAppBtn" class="secondary">安裝 APP 捷徑</button>
-        <button type="button" id="downloadIconBtn" class="secondary">下載圖示 (PNG)</button>
-        <button type="button" id="exportBtn" class="secondary">匯出備份 (JSON)</button>
-        <button type="button" id="importBtn" class="secondary">匯入備份</button>
-        <input type="file" id="importFile" accept=".json,application/json" style="display:none;" />
-      </div>
     </div>
     <div id="reportView" style="display:none;">
       <section class="card">
@@ -268,11 +264,27 @@
         <div id="reportBody"></div>
       </section>
     </div>
+    <div id="localView" style="display:none;">
+      <section class="card">
+        <div class="section-head">
+          <span class="section-title">本機管理</span>
+          <span class="section-sub">離線保存與捷徑</span>
+        </div>
+        <div class="tools">
+          <button type="button" id="installAppBtn" class="secondary">安裝 APP 捷徑</button>
+          <button type="button" id="downloadIconBtn" class="secondary">下載圖示 (PNG)</button>
+          <button type="button" id="exportBtn" class="secondary">匯出備份 (JSON)</button>
+          <button type="button" id="importBtn" class="secondary">匯入備份</button>
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none;" />
+        </div>
+      </section>
+    </div>
   </div>
   <nav class="bottom-nav" aria-label="主工具欄">
     <div class="bottom-nav-inner">
       <button type="button" id="tabHome" class="nav-tab-btn active">首頁</button>
       <button type="button" id="tabReport" class="nav-tab-btn">報表</button>
+      <button type="button" id="tabLocal" class="nav-tab-btn">本機</button>
     </div>
   </nav>
   <script>
@@ -284,7 +296,7 @@
     const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const RANGE_HALF_DAYS = 90;
 
-    let currentTab = 'home', showMonthMode = false, selectedYmd = todayStr(), editingId = null, amountExpr = '';
+    let currentTab = 'home', detailOpen = false, showMonthMode = false, selectedYmd = todayStr(), editingId = null, amountExpr = '';
     let records = loadRecords(), rangeCenterYmd = todayStr(), deferredInstallPrompt = null, icon512Url = '';
     let isPointerDown = false, pointerStartX = 0, pointerStartScrollLeft = 0, pointerMovedDistance = 0, scrollEndTimer = null;
 
@@ -292,11 +304,12 @@
       faviconLink: document.getElementById('faviconLink'), appleIconLink: document.getElementById('appleIconLink'), manifestLink: document.getElementById('manifestLink'),
       headerIconImg: document.getElementById('headerIconImg'), todayBadge: document.getElementById('todayBadge'), currentMonthBtn: document.getElementById('currentMonthBtn'),
       monthSelect: document.getElementById('monthSelect'), dateScrollViewport: document.getElementById('dateScrollViewport'), dateScrollTrack: document.getElementById('dateScrollTrack'),
-      dayFilterStatus: document.getElementById('dayFilterStatus'), homeView: document.getElementById('homeView'), reportView: document.getElementById('reportView'),
-      tabHome: document.getElementById('tabHome'), tabReport: document.getElementById('tabReport'), reportDayStatLabel: document.getElementById('reportDayStatLabel'),
-      reportDayStatVal: document.getElementById('reportDayStatVal'), reportMonthStatLabel: document.getElementById('reportMonthStatLabel'), reportMonthStatVal: document.getElementById('reportMonthStatVal'),
+      dayFilterStatus: document.getElementById('dayFilterStatus'), homeView: document.getElementById('homeView'), reportView: document.getElementById('reportView'), localView: document.getElementById('localView'),
+      tabHome: document.getElementById('tabHome'), tabReport: document.getElementById('tabReport'), tabLocal: document.getElementById('tabLocal'),
+      detailToggleBtn: document.getElementById('detailToggleBtn'), detailArrow: document.getElementById('detailArrow'), detailPanel: document.getElementById('detailPanel'),
+      reportDayStatLabel: document.getElementById('reportDayStatLabel'), reportDayStatVal: document.getElementById('reportDayStatVal'), reportMonthStatLabel: document.getElementById('reportMonthStatLabel'), reportMonthStatVal: document.getElementById('reportMonthStatVal'),
       reportTypeSelect: document.getElementById('reportTypeSelect'), reportMonthLabel: document.getElementById('reportMonthLabel'), reportBody: document.getElementById('reportBody'),
-      expTitleLabel: document.getElementById('expTitleLabel'), listHeading: document.getElementById('listHeading'), totalExpense: document.getElementById('totalExpense'),
+      expTitleLabel: document.getElementById('expTitleLabel'), totalExpense: document.getElementById('totalExpense'),
       catRow: document.getElementById('catRow'), formHeading: document.getElementById('formHeading'), editHint: document.getElementById('editHint'),
       form: document.getElementById('txForm'), amountBox: document.getElementById('amountBox'), customCaret: document.getElementById('customCaret'),
       amountDisplayText: document.getElementById('amountDisplayText'), calcPreview: document.getElementById('calcPreview'), numpadBox: document.getElementById('numpadBox'),
@@ -314,7 +327,6 @@
       ctx.save(); ctx.scale(s, s);
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       const strokeDark = '#1b264f', whiteFill = '#f8fafc', navyFill = '#283655', neonCyan = '#22d3ee', coinGold = '#f59e0b';
-
       function drawAnt(x, y, angle) {
         ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
         ctx.strokeStyle = strokeDark; ctx.lineWidth = 10;
@@ -326,109 +338,70 @@
         ctx.beginPath(); ctx.arc(0, -44, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
-
-      drawAnt(112, 118, -0.35);
-      drawAnt(344, 118, 0.35);
-
+      drawAnt(112, 118, -0.35); drawAnt(344, 118, 0.35);
       ctx.fillStyle = whiteFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(118, 124); ctx.lineTo(132, 46); ctx.lineTo(192, 92);
-      ctx.quadraticCurveTo(228, 84, 264, 92);
-      ctx.lineTo(324, 46); ctx.lineTo(338, 124);
-      ctx.quadraticCurveTo(378, 174, 368, 240);
-      ctx.quadraticCurveTo(354, 306, 228, 308);
-      ctx.quadraticCurveTo(102, 306, 88, 240);
-      ctx.quadraticCurveTo(78, 174, 118, 124);
+      ctx.quadraticCurveTo(228, 84, 264, 92); ctx.lineTo(324, 46); ctx.lineTo(338, 124);
+      ctx.quadraticCurveTo(378, 174, 368, 240); ctx.quadraticCurveTo(354, 306, 228, 308);
+      ctx.quadraticCurveTo(102, 306, 88, 240); ctx.quadraticCurveTo(78, 174, 118, 124);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-
       ctx.fillStyle = '#3b82f6';
       ctx.beginPath(); ctx.moveTo(138, 114); ctx.lineTo(144, 74); ctx.lineTo(176, 98); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(318, 114); ctx.lineTo(312, 74); ctx.lineTo(280, 98); ctx.closePath(); ctx.fill();
-
       ctx.fillStyle = navyFill;
       ctx.beginPath(); ctx.arc(82, 206, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.arc(374, 206, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
       const visorGrad = ctx.createLinearGradient(228, 118, 228, 292);
       visorGrad.addColorStop(0, '#0f172a'); visorGrad.addColorStop(0.65, '#172554'); visorGrad.addColorStop(1, '#090d16');
       ctx.fillStyle = visorGrad; ctx.strokeStyle = strokeDark; ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.moveTo(126, 152);
-      ctx.quadraticCurveTo(168, 124, 206, 156);
-      ctx.quadraticCurveTo(228, 168, 250, 156);
-      ctx.quadraticCurveTo(288, 124, 330, 152);
-      ctx.quadraticCurveTo(352, 206, 332, 254);
-      ctx.quadraticCurveTo(280, 294, 228, 294);
-      ctx.quadraticCurveTo(176, 294, 124, 254);
-      ctx.quadraticCurveTo(104, 206, 126, 152);
+      ctx.moveTo(126, 152); ctx.quadraticCurveTo(168, 124, 206, 156);
+      ctx.quadraticCurveTo(228, 168, 250, 156); ctx.quadraticCurveTo(288, 124, 330, 152);
+      ctx.quadraticCurveTo(352, 206, 332, 254); ctx.quadraticCurveTo(280, 294, 228, 294);
+      ctx.quadraticCurveTo(176, 294, 124, 254); ctx.quadraticCurveTo(104, 206, 126, 152);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-
       ctx.fillStyle = 'rgba(255,255,255,0.14)';
       ctx.beginPath(); ctx.ellipse(166, 150, 34, 10, -0.25, 0, Math.PI * 2); ctx.fill();
-
       ctx.save(); ctx.shadowColor = neonCyan; ctx.shadowBlur = 18; ctx.fillStyle = '#67e8f9';
       ctx.beginPath(); ctx.ellipse(176, 206, 20, 30, -0.08, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(280, 206, 20, 30, 0.08, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(214, 248, 14, 0.15 * Math.PI, 0.95 * Math.PI);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(242, 248, 14, 0.05 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(214, 248, 14, 0.15 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(242, 248, 14, 0.05 * Math.PI, 0.85 * Math.PI); ctx.stroke();
       ctx.restore();
-
       ctx.fillStyle = navyFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 12;
       ctx.beginPath(); ctx.roundRect(178, 298, 100, 22, 11); ctx.fill(); ctx.stroke();
-
       ctx.fillStyle = whiteFill;
-      ctx.beginPath();
-      ctx.moveTo(144, 314); ctx.lineTo(312, 314);
-      ctx.lineTo(332, 412); ctx.lineTo(124, 412);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-
+      ctx.beginPath(); ctx.moveTo(144, 314); ctx.lineTo(312, 314); ctx.lineTo(332, 412); ctx.lineTo(124, 412); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = navyFill;
-      ctx.beginPath();
-      ctx.moveTo(132, 386); ctx.lineTo(324, 386);
-      ctx.lineTo(334, 444); ctx.lineTo(246, 444);
-      ctx.lineTo(228, 416); ctx.lineTo(210, 444);
-      ctx.lineTo(122, 444);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-
+      ctx.beginPath(); ctx.moveTo(132, 386); ctx.lineTo(324, 386); ctx.lineTo(334, 444); ctx.lineTo(246, 444); ctx.lineTo(228, 416); ctx.lineTo(210, 444); ctx.lineTo(122, 444); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = whiteFill;
       ctx.beginPath(); ctx.rect(144, 444, 62, 24); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.rect(250, 444, 62, 24); ctx.fill(); ctx.stroke();
-
       ctx.fillStyle = navyFill;
       ctx.beginPath(); ctx.roundRect(130, 464, 82, 30, 14); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.roundRect(244, 464, 82, 30, 14); ctx.fill(); ctx.stroke();
-
       ctx.save(); ctx.shadowColor = neonCyan; ctx.shadowBlur = 14;
       ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = navyFill; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.arc(228, 354, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe';
-      ctx.beginPath(); ctx.arc(228, 354, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(228, 354, 11, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-
       ctx.fillStyle = whiteFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 12;
       ctx.beginPath(); ctx.moveTo(144, 326); ctx.lineTo(96, 394); ctx.lineTo(124, 412); ctx.lineTo(156, 362); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = navyFill; ctx.beginPath(); ctx.roundRect(84, 384, 44, 24, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = whiteFill; ctx.beginPath(); ctx.arc(98, 418, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(96, 420, 9, 0, Math.PI * 2); ctx.fill();
-
       ctx.fillStyle = whiteFill; ctx.strokeStyle = strokeDark; ctx.lineWidth = 12;
       ctx.beginPath(); ctx.moveTo(312, 326); ctx.lineTo(386, 354); ctx.lineTo(374, 384); ctx.lineTo(302, 358); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = navyFill; ctx.beginPath(); ctx.roundRect(354, 344, 44, 24, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = whiteFill; ctx.beginPath(); ctx.ellipse(394, 364, 30, 18, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
       const beamGrad = ctx.createLinearGradient(394, 356, 422, 180);
       beamGrad.addColorStop(0, 'rgba(34,211,238,0.52)'); beamGrad.addColorStop(1, 'rgba(34,211,238,0.04)');
       ctx.fillStyle = beamGrad;
       ctx.beginPath(); ctx.moveTo(378, 356); ctx.lineTo(410, 356); ctx.lineTo(466, 175); ctx.lineTo(378, 175); ctx.closePath(); ctx.fill();
-
       ctx.strokeStyle = neonCyan; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.ellipse(422, 232, 62, 14, -0.22, 0, Math.PI * 2); ctx.stroke();
-
       ctx.save(); ctx.translate(422, 172); ctx.rotate(0.18);
       ctx.fillStyle = coinGold; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -437,31 +410,15 @@
       ctx.fillStyle = '#fef3c7'; ctx.font = '900 62px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 3);
       ctx.restore();
-
       ctx.restore();
       return c.toDataURL('image/png');
     }
 
     function setupCanvasIcons() {
-      const url192 = drawNeonCatSticker(192);
-      const url512 = drawNeonCatSticker(512);
+      const url192 = drawNeonCatSticker(192), url512 = drawNeonCatSticker(512);
       icon512Url = url512;
-      el.headerIconImg.src = url192;
-      el.faviconLink.href = url192;
-      el.appleIconLink.href = url192;
-      const manifest = {
-        name: '隨手記帳',
-        short_name: '隨手記帳',
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
-        icons: [
-          { src: url192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: url512, sizes: '512x512', type: 'image/png', purpose: 'any' }
-        ]
-      };
+      el.headerIconImg.src = url192; el.faviconLink.href = url192; el.appleIconLink.href = url192;
+      const manifest = { name: '隨手記帳', short_name: '隨手記帳', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [{ src: url192, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: url512, sizes: '512x512', type: 'image/png', purpose: 'any' }] };
       el.manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
     }
 
@@ -484,11 +441,7 @@
         if (ops.includes(last)) { setAmountExpr(amountExpr.slice(0, -1) + k); return; }
         if (last === '.') return;
       }
-      if (k === '.') {
-        const lastPart = (amountExpr.split(/[+\-*/]/).pop() || '');
-        if (lastPart.includes('.')) return;
-        if (!lastPart) { setAmountExpr(amountExpr + '0.'); return; }
-      }
+      if (k === '.') { const lastPart = (amountExpr.split(/[+\-*/]/).pop() || ''); if (lastPart.includes('.')) return; if (!lastPart) { setAmountExpr(amountExpr + '0.'); return; } }
       setAmountExpr(amountExpr + k);
     }
     function setNumpadOpen(open) { const isOpen = Boolean(open); el.numpadBox.classList.toggle('open', isOpen); el.amountBox.classList.toggle('amount-active', isOpen); syncAmountDisplay(); }
@@ -610,14 +563,14 @@
     function renderGroupedTransactions(filtered) {
       if (!filtered.length) { el.txList.innerHTML = `<div class="empty">${showMonthMode ? '這個月份還沒有支出紀錄' : '這一天還沒有支出紀錄'}</div>`; return; }
       const sorted = [...filtered].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
-      const groups = new Map();
-      for (const r of sorted) { const d = r.date || todayStr(); if (!groups.has(d)) groups.set(d, []); groups.get(d).push(r); }
-      let html = '';
-      for (const [ymd, items] of groups.entries()) {
-        const dt = parseLocalDate(ymd);
-        html += `<div class="day-group"><div class="day-header"><span class="day-date-badge"><span class="day-md">${escapeHtml(formatMonthDay(ymd))}</span><span class="day-wk">${escapeHtml(WEEKDAYS_SHORT[dt.getDay()] || '')}</span></span><span class="day-sum">${formatMoney(sumExpenses(items))}</span></div><div class="tx-list">${items.map(r => { const cat = CATEGORIES.includes(r.category) ? r.category : '其他'; return `<div class="tx-item" data-edit-id="${escapeHtml(r.id)}" title="點擊編輯"><div class="tx-main"><div class="tx-title">${escapeHtml(cat)}${r.note ? ' · ' + escapeHtml(r.note) : ''}</div></div><div class="tx-right"><div class="tx-amt">${formatMoney(r.amount)}</div><button type="button" class="del-btn" data-del-id="${escapeHtml(r.id)}" title="刪除">✕</button></div></div>`; }).join('')}</div></div>`;
-      }
-      el.txList.innerHTML = html;
+      el.txList.innerHTML = `<div class="tx-list">${sorted.map(r => { const cat = CATEGORIES.includes(r.category) ? r.category : '其他'; return `<div class="tx-item" data-edit-id="${escapeHtml(r.id)}" title="點擊編輯"><div class="tx-main"><div class="tx-title">${escapeHtml(formatMonthDay(r.date || todayStr()))} · ${escapeHtml(cat)}${r.note ? ' · ' + escapeHtml(r.note) : ''}</div></div><div class="tx-right"><div class="tx-amt">${formatMoney(r.amount)}</div><button type="button" class="del-btn" data-del-id="${escapeHtml(r.id)}" title="刪除">✕</button></div></div>`; }).join('')}</div>`;
+    }
+
+    function setDetailExpanded(open) {
+      detailOpen = Boolean(open);
+      el.detailPanel.classList.toggle('open', detailOpen);
+      el.detailToggleBtn.setAttribute('aria-expanded', detailOpen ? 'true' : 'false');
+      el.detailArrow.textContent = detailOpen ? '▾' : '▸';
     }
 
     function buildPieChartHtml(slices, centerTitle, emptyMsg) {
@@ -667,21 +620,31 @@
       el.reportBody.innerHTML = buildPieChartHtml(Array.from(dayMap.entries()).sort((a, b) => b[0].localeCompare(a[0])).map(([dKey, amt], idx) => ({ label: formatMonthDay(dKey), value: amt, color: PALETTE[idx % PALETTE.length] })), '當月日支出', '這個月份還沒有日支出紀錄');
     }
 
-    function switchTab(tab) { currentTab = tab; const isHome = tab === 'home'; el.homeView.style.display = isHome ? 'block' : 'none'; el.reportView.style.display = isHome ? 'none' : 'block'; el.tabHome.className = 'nav-tab-btn' + (isHome ? ' active' : ''); el.tabReport.className = 'nav-tab-btn' + (!isHome ? ' active' : ''); if (!isHome) { setNumpadOpen(false); renderReport(); } }
+    function switchTab(tab) {
+      currentTab = tab;
+      el.homeView.style.display = tab === 'home' ? 'block' : 'none';
+      el.reportView.style.display = tab === 'report' ? 'block' : 'none';
+      el.localView.style.display = tab === 'local' ? 'block' : 'none';
+      el.tabHome.className = 'nav-tab-btn' + (tab === 'home' ? ' active' : '');
+      el.tabReport.className = 'nav-tab-btn' + (tab === 'report' ? ' active' : '');
+      el.tabLocal.className = 'nav-tab-btn' + (tab === 'local' ? ' active' : '');
+      if (tab === 'report') { setNumpadOpen(false); renderReport(); }
+    }
 
     function renderHomeOnly() {
       updateDateHeaderStatus();
       const nowYmd = todayStr();
       for (const btn of el.dateScrollTrack.querySelectorAll('.day-btn')) { const ymd = btn.dataset.ymd; btn.className = ['day-btn', ymd === nowYmd ? 'is-today' : '', !showMonthMode && selectedYmd === ymd ? 'active' : ''].filter(Boolean).join(' '); }
       const m = el.monthSelect.value, monthRecords = records.filter(r => !m || (r.date && r.date.startsWith(m))), activeDay = selectedYmd || (todayStr().startsWith(m) ? todayStr() : `${m}-01`), dayRecords = monthRecords.filter(r => r.date === activeDay);
-      if (showMonthMode) { el.expTitleLabel.textContent = '月支出'; el.listHeading.textContent = '本月明細'; el.totalExpense.textContent = formatMoney(sumExpenses(monthRecords)); el.countLabel.textContent = `${monthRecords.length} 筆`; renderCategoryRow(monthRecords); renderGroupedTransactions(monthRecords); }
-      else { el.expTitleLabel.textContent = `${formatMonthDay(activeDay)} 支出`; el.listHeading.textContent = `${formatMonthDay(activeDay)} 明細`; el.totalExpense.textContent = formatMoney(sumExpenses(dayRecords)); el.countLabel.textContent = `${dayRecords.length} 筆`; renderCategoryRow(dayRecords); renderGroupedTransactions(dayRecords); }
+      if (showMonthMode) { el.expTitleLabel.textContent = '明細（月）'; el.totalExpense.textContent = formatMoney(sumExpenses(monthRecords)); el.countLabel.textContent = `${monthRecords.length} 筆`; renderCategoryRow(monthRecords); renderGroupedTransactions(monthRecords); }
+      else { el.expTitleLabel.textContent = `明細（${formatMonthDay(activeDay)}）`; el.totalExpense.textContent = formatMoney(sumExpenses(dayRecords)); el.countLabel.textContent = `${dayRecords.length} 筆`; renderCategoryRow(dayRecords); renderGroupedTransactions(dayRecords); }
       renderBottomBalances();
       if (currentTab === 'report') renderReport();
     }
 
     function render(rebuildStrip = false) { if (rebuildStrip) buildContinuousDateStrip(rangeCenterYmd); renderHomeOnly(); }
 
+    el.detailToggleBtn.addEventListener('click', () => setDetailExpanded(!detailOpen));
     el.installAppBtn.addEventListener('click', async () => {
       if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; return; }
       alert('請點瀏覽器選單（⋮ 或分享）→「加到主畫面 / 安裝應用程式」建立 App 捷徑。');
@@ -694,7 +657,9 @@
     el.numpadBox.addEventListener('click', (e) => { const kBtn = e.target.closest('[data-key]'); if (!kBtn) return; const k = kBtn.getAttribute('data-key'); if (k === 'C') setAmountExpr(''); else if (k === 'DEL') setAmountExpr(amountExpr.slice(0, -1)); else appendAmountKey(k); });
     el.currentMonthBtn.addEventListener('click', () => { const now = todayStr(); el.monthSelect.value = now.slice(0, 7); showMonthMode = true; rangeCenterYmd = now; render(true); });
     el.monthSelect.addEventListener('change', () => { showMonthMode = false; const ym = el.monthSelect.value; selectedYmd = todayStr().startsWith(ym) ? todayStr() : `${ym}-01`; rangeCenterYmd = selectedYmd; render(true); });
-    el.tabHome.addEventListener('click', () => switchTab('home')); el.tabReport.addEventListener('click', () => switchTab('report'));
+    el.tabHome.addEventListener('click', () => switchTab('home'));
+    el.tabReport.addEventListener('click', () => switchTab('report'));
+    el.tabLocal.addEventListener('click', () => switchTab('local'));
     el.reportTypeSelect.addEventListener('change', renderReport); el.category.addEventListener('change', () => renderHomeOnly()); el.cancelEditBtn.addEventListener('click', exitEditMode);
     el.form.addEventListener('submit', (e) => {
       e.preventDefault();
